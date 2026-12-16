@@ -1,0 +1,165 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Projeto {
+  slug: string;
+  titulo: string;
+  cliente: string;
+  ano: string | number;
+  disciplina: string;
+  capa: ImageMetadata;
+  href: string;
+}
+interface Props {
+  projetos: Projeto[];
+  titulo: string;
+  /** Linha de instrução, lida também por leitores de tela ("Arraste a grade...") */
+  dica: string;
+  rotuloLista?: string;
+  rotuloProjetos?: string;
+  id?: string;
+  tituloTag?: 'h1' | 'h2';
+  cena?: string;
+}
+const { projetos, titulo, dica, rotuloLista = 'Lista', rotuloProjetos = 'Projetos', id, tituloTag = 'h1', cena = 'grade' } = Astro.props;
+const Titulo = tituloTag;
+// Uma única URL por capa (WebP de 640 px): é a que o atlas baixa e a que a lista usa em grade, sem baixar duas vezes.
+const capas = await Promise.all(projetos.map((p) => getImage({ src: p.capa, width: 640, format: 'webp' })));
+const dados = JSON.stringify({
+  projetos: projetos.map((p, i) => ({ slug: p.slug, titulo: p.titulo, cliente: p.cliente, ano: p.ano, disciplina: p.disciplina, capa: capas[i].src })),
+}).replace(/</g, '\\u003c');
+---
+<section id={id} class="g3" data-g3 data-g3-modo="grade" data-cena3d-secao>
+  <canvas class="g3__canvas" data-cena3d={cena} data-cena3d-estado="aguardando" data-cena3d-ativa="g3--ativo" data-cena3d-dados={dados} aria-hidden="true"></canvas>
+  <div class="g3__placa">
+    <Titulo class="g3__titulo">{titulo}</Titulo>
+    <p class="g3__dica">{dica}</p>
+    <p class="g3__legenda" aria-hidden="true"></p>
+    <button type="button" class="g3__alterna" aria-pressed="false">{rotuloLista}</button>
+  </div>
+  <ul class="g3__lista" aria-label={rotuloProjetos}>
+    {projetos.map((p, i) => (
+      <li class="g3__item">
+        <a href={p.href} data-g3-link={p.slug} data-portal>
+          <Image class="g3__capa" src={p.capa} alt="" widths={[640, 960]} sizes="(min-width: 900px) 33vw, 90vw" loading="lazy" />
+          <span class="g3__meta">{p.cliente} · {p.ano}</span>
+          <span class="g3__nome">{p.titulo}</span>
+          <span class="g3__disc">{p.disciplina}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+<div class="g3__vao" aria-hidden="true"></div>
+<script>
+  import { iniciarCenas } from './carregador.mjs';
+  iniciarCenas();
+
+  const sec = document.querySelector<HTMLElement>('[data-g3]');
+  const canvas = sec?.querySelector<HTMLCanvasElement>('canvas[data-cena3d]');
+  if (sec && canvas) {
+    const lista = sec.querySelector<HTMLElement>('.g3__lista')!;
+    const links = [...lista.querySelectorAll<HTMLAnchorElement>('a')];
+    const legenda = sec.querySelector<HTMLElement>('.g3__legenda')!;
+    const alterna = sec.querySelector<HTMLButtonElement>('.g3__alterna')!;
+    const modo = (m: 'grade' | 'lista') => {
+      sec.dataset.g3Modo = m;
+      alterna.setAttribute('aria-pressed', String(m === 'lista'));
+    };
+
+    // WebGL ou a cena falhou: a lista vira a página (o HTML já está no DOM).
+    new MutationObserver(() => { if (canvas.dataset.cena3dEstado === 'erro') modo('lista'); }).observe(canvas, { attributes: true, attributeFilter: ['data-cena3d-estado'] });
+    alterna.addEventListener('click', () => modo(sec.dataset.g3Modo === 'lista' ? 'grade' : 'lista'));
+
+    // Legenda do projeto sob o ponteiro (só visual: a lista acessível já diz tudo).
+    canvas.addEventListener('grade:hover', (e) => {
+      const k = (e as CustomEvent).detail?.indice as number;
+      const a = links[k];
+      if (!a || k < 0) { legenda.textContent = ''; delete sec.dataset.g3Hover; return; }
+      legenda.textContent = `${a.querySelector('.g3__meta')?.textContent} — ${a.querySelector('.g3__nome')?.textContent}`;
+      sec.dataset.g3Hover = '';
+    });
+
+    // Teclado: o foco na lista leva a grade ao projeto; as setas andam entre os projetos.
+    lista.addEventListener('focusin', (e) => {
+      const k = links.indexOf((e.target as HTMLElement).closest('a') as HTMLAnchorElement);
+      if (k >= 0 && sec.dataset.g3Modo === 'grade') canvas.dispatchEvent(new CustomEvent('grade:foco', { detail: { indice: k } }));
+    });
+    lista.addEventListener('focusout', (e) => {
+      if (!lista.contains((e as FocusEvent).relatedTarget as Node)) canvas.dispatchEvent(new CustomEvent('grade:foco-fim'));
+    });
+    lista.addEventListener('keydown', (e) => {
+      const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (i < 0) return;
+      const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key as string];
+      let alvo = -1;
+      if (passo) alvo = (i + passo + links.length) % links.length;
+      else if (e.key === 'Home') alvo = 0;
+      else if (e.key === 'End') alvo = links.length - 1;
+      if (alvo < 0) return;
+      e.preventDefault();
+      links[alvo].focus();
+    });
+  }
+</script>
+<style>
+  /* Base = modo lista: é o que veem leitores sem JS, quem pediu menos movimento e quem cai sem WebGL. */
+  .g3 { padding: clamp(5.5rem, 14vh, 8rem) var(--sc-gutter) var(--sc-section); background: var(--sc-canvas); color: var(--sc-ink); }
+  .g3__canvas { display: none; }
+  .g3__vao { display: none; }
+  .g3__placa { display: grid; gap: var(--sc-3); max-width: 44rem; margin-bottom: var(--sc-8); }
+  .g3__titulo { margin: 0; font-family: var(--sc-font-display); font-weight: 400; font-size: var(--sc-t-4xl); line-height: var(--sc-leading-none); letter-spacing: var(--sc-track-tight); text-wrap: balance; }
+  .g3__dica, .g3__legenda { margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+  .g3__legenda { display: none; }
+  .g3__alterna { display: none; }
+  .g3__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--sc-7) var(--sc-5); }
+  .g3__lista a { display: grid; gap: var(--sc-1); color: inherit; text-decoration: none; }
+  .g3__capa { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--sc-r-sm); margin-bottom: var(--sc-2); background: var(--sc-surface); }
+  .g3__meta, .g3__disc { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+  .g3__nome { font-family: var(--sc-font-display); font-size: var(--sc-t-xl); line-height: var(--sc-leading-tight); }
+  .g3__lista a:hover .g3__nome { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+
+  /* Modo grade: tela cheia, sem rolagem. Só com JS (scripting: enabled), sem pedido de menos movimento e enquanto o modo for "grade". */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :global(html:has(.g3[data-g3-modo="grade"])) { overscroll-behavior: none; }
+    .g3[data-g3-modo="grade"] { position: fixed; inset: 0; padding: 0; overflow: hidden; }
+    /* A seção é fixa; este vão dá ao documento a altura de uma tela (sem rolagem) para o navegador e as ferramentas medirem a página. */
+    .g3[data-g3-modo="grade"] ~ .g3__vao { display: block; height: 100svh; }
+    .g3[data-g3-modo="grade"] .g3__canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; touch-action: none; opacity: 0; transition: opacity 0.6s; }
+    .g3.g3--ativo[data-g3-modo="grade"] .g3__canvas { opacity: 1; }
+    .g3[data-g3-modo="grade"] .g3__placa {
+      position: absolute; z-index: 2; inset: auto auto var(--sc-gutter) var(--sc-gutter); margin: 0;
+      max-width: min(30rem, calc(100% - 2 * var(--sc-gutter))); padding: var(--sc-5) var(--sc-6); gap: var(--sc-2);
+      background: var(--sc-surface); color: var(--sc-ink); border-radius: var(--sc-r-md);
+    }
+    .g3[data-g3-modo="grade"] .g3__titulo { font-size: clamp(2.25rem, 5.4vw, 4.5rem); }
+    .g3[data-g3-modo="grade"][data-g3-hover] .g3__dica { display: none; }
+    .g3[data-g3-modo="grade"][data-g3-hover] .g3__legenda { display: block; color: var(--sc-ink); }
+    .g3__alterna { display: inline-flex; justify-self: start; margin-top: var(--sc-2); padding: var(--sc-1) var(--sc-3); border: 1px solid var(--sc-hairline-strong); border-radius: var(--sc-r-pill); background: transparent; color: var(--sc-ink); font: inherit; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; cursor: pointer; }
+    .g3__alterna[aria-pressed="true"] { background: var(--sc-ink); color: var(--sc-canvas); }
+    .g3[data-g3-modo="lista"] .g3__placa { max-width: 44rem; }
+    .g3:has(.g3__canvas[data-cena3d-estado="erro"]) .g3__alterna { display: none; }
+
+    /* A lista acessível fica no DOM, fora da vista; o link com foco aparece como uma pílula na base da tela. */
+    .g3[data-g3-modo="grade"] .g3__lista { display: block; position: static; }
+    .g3[data-g3-modo="grade"] .g3__item { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .g3[data-g3-modo="grade"] .g3__item:focus-within {
+      position: fixed; z-index: 3; inset: auto var(--sc-gutter) var(--sc-gutter) auto; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    }
+    .g3[data-g3-modo="grade"] .g3__item a { padding: var(--sc-3) var(--sc-5); background: var(--sc-accent); color: var(--sc-accent-ink); border-radius: var(--sc-r-md); }
+    .g3[data-g3-modo="grade"] .g3__item a:focus-visible { outline: 2px solid var(--sc-ink); outline-offset: 3px; }
+    .g3[data-g3-modo="grade"] .g3__item a :is(.g3__meta, .g3__disc) { color: inherit; }
+    .g3[data-g3-modo="grade"] .g3__capa { display: none; }
+    .g3[data-g3-modo="grade"] .g3__disc::before { content: "· "; }
+    .g3[data-g3-modo="grade"] .g3__item a { grid-template-columns: auto auto auto; align-items: baseline; gap: var(--sc-3); }
+  }
+  @media (max-width: 860px) {
+    .g3__titulo { font-size: var(--sc-t-3xl); }
+    .g3[data-g3-modo="grade"] .g3__placa { padding: var(--sc-4) var(--sc-5); inset-inline-end: var(--sc-gutter); max-width: none; }
+    .g3[data-g3-modo="grade"] .g3__titulo { font-size: clamp(1.9rem, 9vw, 2.75rem); }
+    .g3[data-g3-modo="grade"] .g3__item:focus-within { inset: auto var(--sc-gutter) 8.5rem var(--sc-gutter); }
+    .g3[data-g3-modo="grade"] .g3__item a { grid-template-columns: 1fr; gap: 0; }
+    .g3[data-g3-modo="grade"] .g3__disc::before { content: none; }
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+// Barra: marca, índice dos corredores (só categorias publicadas) e Pedido (n), que sempre abre a gaveta.
+// Adaptação do padrão header-vidro. Logo em imagem entra quando o arquivo chegar (brand/logos/); até lá, a marca em texto.
+import { categorias } from '../lib/catalogo';
+import Arvore from './Arvore.astro';
+const links = [...categorias.map((c) => ({ href: `#${c.id}`, rotulo: c.nome })), { href: '#a-loja', rotulo: 'A loja' }];
+---
+<header class="br" data-br>
+  <div class="br__linha">
+    <a class="br__marca" href="#topo" aria-label="Empório Amazônia, início">
+      <Arvore class="br__folha" tamanho={30} />
+      <span>Empório Amazônia</span>
+    </a>
+    <nav class="br__nav" aria-label="Corredores e a loja">
+      {links.map((l) => <a href={l.href}>{l.rotulo}</a>)}
+    </nav>
+    <button type="button" class="br__pedido" data-pedido-abrir>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Zm4 0V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Pedido</span> <span class="br__n">(<span data-pedido-n>0</span>)</span>
+    </button>
+  </div>
+  <nav class="br__faixa" aria-label="Corredores e a loja (atalhos)">
+    {links.map((l) => <a href={l.href}>{l.rotulo}</a>)}
+  </nav>
+</header>
+<script is:inline>
+  (() => {
+    const h = document.querySelector('[data-br]');
+    if (!h) return;
+    let pendente = false;
+    const atualizar = () => { pendente = false; h.classList.toggle('is-solido', scrollY > 24); };
+    addEventListener('scroll', () => { if (!pendente) { pendente = true; requestAnimationFrame(atualizar); } }, { passive: true });
+    atualizar();
+  })();
+</script>
+<style>
+  .br {
+    position: fixed; inset: 0 0 auto 0; z-index: 50; color: var(--sc-ink);
+    background: color-mix(in oklab, var(--sc-canvas) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid transparent; transition: border-color 240ms ease, background-color 240ms ease;
+  }
+  .br.is-solido { background: color-mix(in oklab, var(--sc-canvas) 88%, transparent); border-bottom-color: var(--sc-hairline); }
+  .br__linha { display: flex; align-items: center; gap: var(--sc-5); padding: max(var(--sc-3), env(safe-area-inset-top)) var(--sc-gutter) var(--sc-3); }
+  .br__marca { display: inline-flex; align-items: center; gap: var(--sc-2); color: inherit; text-decoration: none; font-family: var(--sc-font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; white-space: nowrap; }
+  .br__marca :global(.br__folha) { flex: none; }
+  .br__nav { display: flex; gap: var(--sc-4); margin-inline-start: auto; }
+  .br__nav a, .br__faixa a { color: inherit; text-decoration: none; font-size: var(--sc-t-sm); font-weight: 500; white-space: nowrap; }
+  .br__nav a { opacity: 0.82; }
+  .br__pedido {
+    display: inline-flex; align-items: center; gap: var(--sc-2); min-height: 2.75rem; padding: 0 var(--sc-4);
+    border: 0; border-radius: var(--sc-r-pill); background: var(--sc-accent); color: var(--sc-accent-ink);
+    font: inherit; font-size: var(--sc-t-sm); font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: transform var(--sc-d-fast) var(--sc-ease-out);
+  }
+  .br__pedido:active { transform: scale(0.97); }
+  .br__n { font-variant-numeric: tabular-nums; }
+  .br__n :global([data-pedido-n]) { display: inline-block; }
+  .br__faixa { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .br__nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 0.3em; }
+    .br__pedido:hover { filter: brightness(1.12); }
+  }
+  @media (max-width: 1080px) {
+    .br__nav { display: none; }
+    .br__pedido { margin-inline-start: auto; }
+    .br__faixa {
+      display: flex; gap: var(--sc-2); overflow-x: auto; scrollbar-width: none; padding: 0 var(--sc-gutter) var(--sc-3);
+      overscroll-behavior-x: contain;
+    }
+    .br__faixa::-webkit-scrollbar { display: none; }
+    .br__faixa a { flex: none; display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--sc-3); border: 1px solid var(--sc-hairline-strong); border-radius: var(--sc-r-pill); background: var(--sc-surface); }
+  }
+  @media (prefers-reduced-motion: reduce) { .br, .br__pedido { transition: none; } }
+</style>

@@ -1,0 +1,18 @@
+---
+// Motivo gráfico do site: árvore de copa redonda e raízes, nas cores do rótulo da linha própria (verde e dourado).
+// Desenho próprio, inspirado na árvore do logo; não substitui o logo (que entra em imagem quando o arquivo chegar).
+interface Props { tamanho?: number; class?: string; tom?: 'cor' | 'linha' }
+const { tamanho = 32, class: classe, tom = 'cor' } = Astro.props;
+const copa = tom === 'cor' ? 'var(--folha)' : 'currentColor';
+const copa2 = tom === 'cor' ? 'var(--folha-escura)' : 'currentColor';
+const tronco = tom === 'cor' ? 'var(--ouro)' : 'currentColor';
+---
+<svg class={classe} viewBox="0 0 64 64" width={tamanho} height={tamanho} aria-hidden="true">
+  <g fill={copa2} opacity={tom === 'cor' ? 1 : 0.55}>
+    <circle cx="20" cy="24" r="10" /><circle cx="44" cy="24" r="10" /><circle cx="32" cy="15" r="11" />
+  </g>
+  <g fill={copa}>
+    <circle cx="25" cy="20" r="8" /><circle cx="39" cy="20" r="8" /><circle cx="32" cy="27" r="9" /><circle cx="16" cy="29" r="6" /><circle cx="48" cy="29" r="6" />
+  </g>
+  <path d="M32 30v20M32 38l-7-6M32 36l7-7M32 50c-4 3-10 4-14 4M32 50c4 3 10 4 14 4M32 50v6" fill="none" stroke={tronco} stroke-width="3" stroke-linecap="round" />
+</svg>

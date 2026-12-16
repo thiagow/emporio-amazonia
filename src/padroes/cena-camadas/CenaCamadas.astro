@@ -1,0 +1,82 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Pose {
+  x?: number;
+  y?: number;
+  escala?: number;
+  rotacao?: number;
+  opacidade?: number;
+}
+interface Camada {
+  src: string | ImageMetadata;
+  alt?: string;
+  de?: Pose;
+  para?: Pose;
+  z?: number;
+  largura?: string;
+}
+interface Props {
+  titulo: string;
+  camadas: Camada[];
+  texto?: string;
+  span?: number;
+  tituloTag?: 'h1' | 'h2';
+  id?: string;
+}
+const { titulo, camadas, texto, span = 2.4, tituloTag = 'h2', id } = Astro.props;
+const Titulo = tituloTag;
+const NEUTRA = { x: 0, y: 0, escala: 1, rotacao: 0, opacidade: 1 };
+const estilo = (c: Camada, i: number) => {
+  const de = { ...NEUTRA, ...c.de };
+  const para = { ...NEUTRA, ...c.para };
+  return [
+    `--x0:${de.x}`, `--x1:${para.x}`, `--y0:${de.y}`, `--y1:${para.y}`,
+    `--s0:${de.escala}`, `--s1:${para.escala}`, `--r0:${de.rotacao}`, `--r1:${para.rotacao}`,
+    `--o0:${de.opacidade}`, `--o1:${para.opacidade}`,
+    `--largura:${c.largura ?? '60%'}`, `z-index:${c.z ?? i}`,
+  ].join(';');
+};
+const descricao = camadas.map((c) => c.alt).filter(Boolean).join(', ') || titulo;
+---
+<section id={id} class="cc" data-sc-act="pin" data-sc-span={span}>
+  <div data-sc-stage class="cc__palco">
+    <div class="cc__cena" role="img" aria-label={descricao}>
+      {camadas.map((c, i) => (
+        <div class="cc__camada" style={estilo(c, i)}>
+          {typeof c.src === 'string'
+            ? <img src={c.src} alt="" decoding="async" />
+            : <Image src={c.src} alt="" widths={[640, 1200, 1800]} sizes="(min-width: 860px) 60vw, 100vw" />}
+        </div>
+      ))}
+    </div>
+    <div class="cc__texto sc-stack" data-sc-cue="0 0.9 0">
+      <Titulo class="sc-display sc-display--lg">{titulo}</Titulo>
+      {texto && <p class="sc-body">{texto}</p>}
+    </div>
+  </div>
+</section>
+<style>
+  .cc__palco { overflow: hidden; display: grid; }
+  .cc__cena { position: absolute; inset: 0; }
+  .cc__camada {
+    --p: var(--sc-p, 0);
+    position: absolute; left: 50%; top: 50%; width: var(--largura);
+    translate: -50% -50%;
+    transform:
+      translate(calc((var(--x0) + (var(--x1) - var(--x0)) * var(--p)) * 1vw), calc((var(--y0) + (var(--y1) - var(--y0)) * var(--p)) * 1vh))
+      scale(calc(var(--s0) + (var(--s1) - var(--s0)) * var(--p)))
+      rotate(calc((var(--r0) + (var(--r1) - var(--r0)) * var(--p)) * 1deg));
+    opacity: calc(var(--o0) + (var(--o1) - var(--o0)) * var(--p));
+    will-change: transform, opacity;
+  }
+  .cc__camada :global(img) { display: block; width: 100%; height: auto; }
+  .cc__texto {
+    position: relative; z-index: 100; align-self: end; justify-self: start;
+    max-width: min(36rem, 90vw); margin: 0 0 clamp(3rem, 12vh, 9rem) var(--sc-gutter);
+    background: var(--sc-surface); padding: var(--sc-5);
+    border-radius: var(--sc-r-md); color: var(--sc-ink); box-shadow: 0 6px 12px -6px hsl(var(--sc-shadow-color) / 0.45);
+  }
+  @media (prefers-reduced-motion: reduce) { .cc__camada { --p: 1; } }
+</style>

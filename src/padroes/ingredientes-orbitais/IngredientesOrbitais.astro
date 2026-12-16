@@ -1,0 +1,131 @@
+---
+interface BaseChip {
+  /** Nome do ingrediente. */
+  nome: string;
+  /** Energia da porção, em kcal. */
+  kcal?: number;
+  /** Alérgenos presentes, no singular e curtos: "glúten", "leite", "gergelim". */
+  alergenos?: string[];
+}
+interface Props {
+  titulo: string;
+  texto?: string;
+  /** Produto no centro: foto recortada (WebP com transparência) ou SVG. */
+  produto: { src: string; alt: string };
+  chips: BaseChip[];
+  /** Número nutricional é dado: ou tem fonte, ou é declarado ilustrativo. O build recusa o que não tiver nenhum dos dois. */
+  fonte?: string;
+  ilustrativo?: boolean;
+  id?: string;
+}
+const { titulo, texto, produto, chips, fonte, ilustrativo = false, id } = Astro.props;
+if (chips.length < 3) throw new Error('IngredientesOrbitais: use pelo menos 3 chips');
+if (chips.some((c) => c.kcal !== undefined) && !fonte && !ilustrativo) {
+  throw new Error('IngredientesOrbitais: kcal precisa de "fonte" ou de "ilustrativo: true"');
+}
+const n = chips.length;
+// Distribui em círculo a partir do topo; chips alternam entre duas órbitas para não formarem uma fila.
+const angulo = (i: number) => +(-90 + (i * 360) / n).toFixed(2);
+const nota = ilustrativo ? 'Valores nutricionais ilustrativos, só para demonstração.' : fonte ? `Fonte dos valores: ${fonte}.` : '';
+---
+<section id={id} class="io sc-section" data-sc-act="flow" style={`--n:${n}`}>
+  <div class="sc-wrap io__grade">
+    <div class="io__texto sc-stack" data-sc-in data-sc-stagger="80">
+      <h2 class="sc-display sc-display--lg">{titulo}</h2>
+      {texto && <p class="sc-body">{texto}</p>}
+      {nota && <p class="io__nota">{nota}</p>}
+      <slot />
+    </div>
+    <div class="io__orbita" data-sc-in>
+      <div class="io__brilho" aria-hidden="true"></div>
+      <img class="io__produto" src={produto.src} alt={produto.alt} loading="lazy" decoding="async" />
+      <ul class="io__anel" aria-label="Ingredientes do rótulo">
+        {chips.map((c, i) => (
+          <li class="io__chip" style={`--a:${angulo(i)}deg;--k:${i % 2 ? 0.8 : 1}`} tabindex="0">
+            <div class="io__pilula">
+              <span class="io__nome">{c.nome}</span>
+              {(c.kcal !== undefined || (c.alergenos && c.alergenos.length > 0)) && (
+                <span class="io__meta">
+                  {c.kcal !== undefined && <span class="io__kcal">{c.kcal} kcal</span>}
+                  {c.alergenos && c.alergenos.length > 0 && <span class="io__alerg"><span class="io__pre">Contém </span>{c.alergenos.join(', ')}</span>}
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+<style>
+  .io__grade { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: var(--sc-8); }
+  .io__nota { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); max-width: 36ch; }
+  .io__orbita {
+    --giro: 90s; --raio: 40cqw;
+    position: relative; width: min(100%, 38rem); aspect-ratio: 1; justify-self: center; container-type: inline-size;
+  }
+  .io__brilho {
+    position: absolute; inset: 14%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, color-mix(in oklab, var(--sc-accent) 24%, transparent), transparent 68%);
+  }
+  .io__produto {
+    position: absolute; left: 50%; top: 50%; width: 38%; height: auto; translate: -50% -50%;
+    /* Site: foto do pote em fundo branco; multiply some com o branco sobre o fundo claro. */
+    mix-blend-mode: multiply;
+    -webkit-mask-image: radial-gradient(circle, var(--sc-ink) 58%, transparent 71%); mask-image: radial-gradient(circle, var(--sc-ink) 58%, transparent 71%);
+    animation: io-flutua 7s var(--sc-ease-in-out) infinite;
+  }
+  .io__anel { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; animation: io-gira var(--giro) linear infinite; }
+  /* Duas órbitas tracejadas, só de enfeite. */
+  .io__anel::before, .io__anel::after {
+    content: ""; position: absolute; border-radius: 50%; border: 1px dashed var(--sc-hairline-strong); pointer-events: none;
+  }
+  .io__anel::before { inset: 10%; }
+  .io__anel::after { inset: 20%; opacity: 0.6; }
+  .io__chip {
+    position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+    /* O ângulo posiciona o chip no anel; a pílula desfaz o ângulo e o giro do anel para o texto ficar de pé. */
+    transform: rotate(var(--a)) translateX(calc(var(--raio) * var(--k)));
+    outline-offset: 0;
+  }
+  .io__pilula {
+    position: absolute; left: 0; top: 0; translate: -50% -50%;
+    display: grid; gap: 2px; justify-items: start; width: max-content; max-width: 10.5rem;
+    padding: var(--sc-2) var(--sc-3); border-radius: var(--sc-r-md);
+    background: color-mix(in oklab, var(--sc-surface) 86%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    color: var(--sc-ink);
+    box-shadow: 0 4px 10px -4px hsl(var(--sc-shadow-color) / 0.7);
+    transform: rotate(calc(var(--a) * -1));
+    animation: io-contra var(--giro) linear infinite;
+    transition: background-color 160ms ease, scale 160ms ease;
+  }
+  .io__chip:focus-visible { outline: none; }
+  .io__chip:focus-visible .io__pilula, .io__chip:hover .io__pilula { background-color: color-mix(in oklab, var(--sc-accent) 22%, var(--sc-surface)); scale: 1.06; }
+  .io__nome { font-family: var(--sc-font-display); font-size: var(--sc-t-base); line-height: var(--sc-leading-tight); letter-spacing: var(--sc-track-snug); }
+  .io__meta { display: grid; gap: 1px; font-size: var(--sc-t-xs); line-height: var(--sc-leading-tight); color: var(--sc-ink-soft); }
+  .io__kcal { font-family: var(--sc-font-mono); letter-spacing: var(--sc-track-wide); color: var(--sc-accent); }
+
+  /* Pausa em hover e foco: o visitante lê o chip sem ele fugir. */
+  .io__orbita:hover :is(.io__anel, .io__pilula, .io__produto),
+  .io__orbita:focus-within :is(.io__anel, .io__pilula, .io__produto) { animation-play-state: paused; }
+
+  @keyframes io-gira { to { rotate: 360deg; } }
+  @keyframes io-contra { to { rotate: -360deg; } }
+  @keyframes io-flutua { 0%, 100% { translate: -50% -50%; } 50% { translate: -50% calc(-50% - 0.6rem); } }
+
+  @media (max-width: 860px) {
+    .io__grade { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
+    .io { overflow-x: clip; }
+    .io__orbita { width: min(100%, 26rem); --raio: 34cqw; }
+    .io__pilula { max-width: 6.8rem; padding: var(--sc-1) var(--sc-2); }
+    .io__nome { font-size: var(--sc-t-sm); }
+    .io__pre { display: none; }
+    .io__produto { width: 34%; }
+  }
+  /* Movimento reduzido: chips parados em círculo, tudo legível. */
+  @media (prefers-reduced-motion: reduce) {
+    .io__anel, .io__pilula, .io__produto { animation: none; }
+    .io__produto { translate: -50% -50%; }
+  }
+</style>

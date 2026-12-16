@@ -1,0 +1,81 @@
+---
+interface Campo {
+  nome: string;
+  rotulo: string;
+  tipo?: 'text' | 'tel' | 'email' | 'textarea';
+  obrigatorio?: boolean;
+}
+interface Props {
+  provedor: 'netlify' | 'formspree' | 'whatsapp';
+  nomeFormulario?: string;
+  formspreeId?: string;
+  whatsapp?: string;
+  campos?: Campo[];
+  botao?: string;
+  sucesso?: string;
+}
+const {
+  provedor,
+  nomeFormulario = 'contato',
+  formspreeId,
+  whatsapp,
+  botao = 'Enviar',
+  sucesso = '/obrigado/',
+  campos = [
+    { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
+    { nome: 'telefone', rotulo: 'WhatsApp', tipo: 'tel', obrigatorio: true },
+    { nome: 'mensagem', rotulo: 'Mensagem', tipo: 'textarea' },
+  ],
+} = Astro.props;
+if (provedor === 'formspree' && !formspreeId) throw new Error('LeadForm: formspreeId é obrigatório com provedor formspree');
+if (provedor === 'whatsapp' && !/^\d{10,15}$/.test(whatsapp ?? '')) throw new Error('LeadForm: whatsapp precisa ser só dígitos com DDI (ex.: 5511999999999)');
+const action = provedor === 'formspree' ? `https://formspree.io/f/${formspreeId}` : provedor === 'netlify' ? sucesso : undefined;
+const autocomplete = (c: Campo) => (c.tipo === 'tel' ? 'tel' : c.tipo === 'email' ? 'email' : c.nome === 'nome' ? 'name' : 'on');
+---
+<form
+  class="lead-form"
+  data-lead-form
+  data-provedor={provedor}
+  data-whatsapp={whatsapp}
+  name={nomeFormulario}
+  method="POST"
+  action={action}
+  data-netlify={provedor === 'netlify' ? 'true' : undefined}
+  netlify-honeypot={provedor === 'netlify' ? 'empresa' : undefined}
+>
+  {provedor === 'netlify' && <input type="hidden" name="form-name" value={nomeFormulario} />}
+  <p class="visualmente-oculto" aria-hidden="true">
+    <label>Empresa <input name="empresa" tabindex="-1" autocomplete="off" /></label>
+  </p>
+  {campos.map((c) => (
+    <label class="lead-form__campo">
+      <span>{c.rotulo}</span>
+      {c.tipo === 'textarea'
+        ? <textarea name={c.nome} rows="3" required={c.obrigatorio}></textarea>
+        : <input name={c.nome} type={c.tipo ?? 'text'} required={c.obrigatorio} autocomplete={autocomplete(c)} />}
+    </label>
+  ))}
+  <button class="sm-cta" type="submit" data-cta>{botao}</button>
+</form>
+{provedor === 'whatsapp' && (
+  <script is:inline>
+    document.querySelectorAll('form[data-provedor="whatsapp"]').forEach((f) => {
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (f.elements.empresa && f.elements.empresa.value) return;
+        const linhas = [...new FormData(f)].filter(([k]) => k !== 'empresa').map(([k, v]) => `${k}: ${v}`);
+        location.href = `https://wa.me/${f.dataset.whatsapp}?text=${encodeURIComponent(linhas.join('\n'))}`;
+      });
+    });
+  </script>
+)}
+<style>
+  .lead-form { display: grid; gap: var(--sc-3); max-width: 32rem; }
+  .lead-form__campo { display: grid; gap: var(--sc-1); font-size: var(--sc-t-sm); color: var(--sc-ink-soft); }
+  .lead-form__campo :is(input, textarea) {
+    font: inherit; font-size: var(--sc-t-base); color: var(--sc-ink);
+    background: var(--sc-surface); border: 1px solid var(--sc-hairline-strong);
+    border-radius: var(--sc-r-md); padding: var(--sc-3);
+  }
+  .lead-form button { justify-self: start; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+</style>

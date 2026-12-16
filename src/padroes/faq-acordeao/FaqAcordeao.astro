@@ -1,0 +1,65 @@
+---
+import { jsonLdFaq } from '../../lib/jsonld.mjs';
+
+interface Item {
+  pergunta: string;
+  resposta: string;
+}
+interface Props {
+  titulo: string;
+  itens: Item[];
+  texto?: string;
+  grupo?: string;
+  abrirPrimeiro?: boolean;
+  id?: string;
+}
+const { titulo, itens, texto, grupo = 'faq', abrirPrimeiro = false, id } = Astro.props;
+const ld = jsonLdFaq(itens);
+const paragrafos = (r: string) => r.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+---
+<section id={id} class="fq sc-section" data-sc-act="flow">
+  <div class="sc-wrap fq__grade">
+    <div class="sc-stack" data-sc-in>
+      <h2 class="sc-display sc-display--md">{titulo}</h2>
+      {texto && <p class="sc-body">{texto}</p>}
+    </div>
+    <div class="fq__lista">
+      {itens.map((it, i) => (
+        <details class="fq__item" name={grupo} open={abrirPrimeiro && i === 0}>
+          <summary><span>{it.pergunta}</span><span class="fq__seta" aria-hidden="true"></span></summary>
+          <div class="fq__resposta">{paragrafos(it.resposta).map((p) => <p>{p}</p>)}</div>
+        </details>
+      ))}
+    </div>
+  </div>
+  {ld && <script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\u003c')} />}
+</section>
+<style is:global>
+  :root { interpolate-size: allow-keywords; }
+</style>
+<style>
+  .fq__grade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--sc-8); align-items: start; }
+  .fq__lista { border-top: 1px solid var(--sc-hairline-strong); }
+  .fq__item { border-bottom: 1px solid var(--sc-hairline-strong); }
+  .fq__item summary {
+    display: flex; justify-content: space-between; align-items: center; gap: var(--sc-4);
+    padding-block: var(--sc-5); cursor: pointer; list-style: none;
+    font-family: var(--sc-font-display); font-size: var(--sc-t-lg); letter-spacing: var(--sc-track-snug);
+  }
+  .fq__item summary::-webkit-details-marker { display: none; }
+  .fq__item summary:hover { color: var(--sc-accent); }
+  .fq__seta { flex: none; width: 0.7rem; height: 0.7rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; translate: 0 -0.15rem; transition: rotate var(--sc-d-base) var(--sc-ease-out); }
+  .fq__item[open] .fq__seta { rotate: 225deg; translate: 0 0.15rem; }
+  .fq__resposta { padding-bottom: var(--sc-5); max-width: 52ch; color: var(--sc-ink-soft); }
+  .fq__resposta p { margin: 0 0 var(--sc-3); }
+  /* Altura animada só onde há suporte a ::details-content e interpolate-size; sem suporte, abre direto. */
+  @supports selector(::details-content) {
+    .fq__item::details-content { block-size: 0; overflow: clip; transition: block-size var(--sc-d-slow) var(--sc-ease-out), content-visibility var(--sc-d-slow) allow-discrete; }
+    .fq__item[open]::details-content { block-size: auto; }
+  }
+  @media (max-width: 860px) { .fq__grade { grid-template-columns: 1fr; gap: var(--sc-6); } }
+  @media (prefers-reduced-motion: reduce) {
+    .fq__seta { transition: none; }
+    .fq__item::details-content { transition: none; }
+  }
+</style>

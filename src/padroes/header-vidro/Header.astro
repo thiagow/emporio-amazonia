@@ -1,0 +1,71 @@
+---
+interface Link {
+  href: string;
+  rotulo: string;
+}
+interface Props {
+  marca: string;
+  cta: { href: string; rotulo: string };
+  links?: Link[];
+  logo?: string;
+}
+const { marca, cta, links = [], logo } = Astro.props;
+---
+<header class="hv" data-hv>
+  <a class="hv__marca" href="/">{logo ? <img src={logo} alt={marca} height="28" /> : marca}</a>
+  {links.length > 0 && (
+    <nav class="hv__nav" aria-label="Principal">
+      {links.map((l) => <a href={l.href}>{l.rotulo}</a>)}
+    </nav>
+  )}
+  <a class="hv__cta" href={cta.href} data-cta>{cta.rotulo}</a>
+</header>
+<script is:inline>
+  (() => {
+    const h = document.querySelector('[data-hv]');
+    if (!h) return;
+    // As seções escuras vêm DEPOIS do header no DOM: consultar a cada atualização, não ao carregar o script.
+    let pendente = false;
+    const atualizar = () => {
+      pendente = false;
+      h.classList.toggle('is-solido', scrollY > Math.max(80, innerHeight * 0.6));
+      const y = h.offsetHeight / 2;
+      const escuros = [...document.querySelectorAll('[data-tema="escuro"]')];
+      h.classList.toggle('is-sobre-escuro', escuros.some((s) => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; }));
+    };
+    addEventListener('scroll', () => { if (!pendente) { pendente = true; requestAnimationFrame(atualizar); } }, { passive: true });
+    atualizar();
+  })();
+</script>
+<style>
+  .hv {
+    position: fixed; inset: 0 0 auto 0; z-index: 50;
+    display: flex; align-items: center; gap: var(--sc-6);
+    padding: max(var(--sc-3), env(safe-area-inset-top)) var(--sc-gutter) var(--sc-3);
+    color: var(--sc-ink); border-bottom: 1px solid transparent;
+    transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+  }
+  .hv.is-solido {
+    background: color-mix(in oklab, var(--sc-canvas) 80%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom-color: var(--sc-hairline);
+  }
+  .hv.is-sobre-escuro { color: var(--sc-canvas); }
+  .hv.is-sobre-escuro.is-solido { background: color-mix(in oklab, var(--sc-ink) 80%, transparent); }
+  .hv__marca { font-family: var(--sc-font-display); font-weight: 700; letter-spacing: var(--sc-track-snug); color: inherit; text-decoration: none; }
+  .hv__nav { display: flex; gap: var(--sc-5); margin-inline-start: auto; }
+  .hv__nav a { color: inherit; text-decoration: none; font-size: var(--sc-t-sm); opacity: 0.82; }
+  .hv__nav a:hover { opacity: 1; }
+  .hv__cta {
+    margin-inline-start: auto; padding: var(--sc-2) var(--sc-4); border-radius: var(--sc-r-pill);
+    background: var(--sc-accent); color: var(--sc-accent-ink);
+    font-size: var(--sc-t-sm); font-weight: 600; text-decoration: none;
+  }
+  .hv__nav + .hv__cta { margin-inline-start: var(--sc-4); }
+  @media (max-width: 860px) {
+    .hv__nav { display: none; }
+    .hv__nav + .hv__cta { margin-inline-start: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hv { transition: none; } }
+</style>

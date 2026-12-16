@@ -1,0 +1,26 @@
+/* Base do kit. Não contém layout visual: o visual de cada seção é escrito por site.
+   Cores e fontes vêm de tokens.css (variáveis --sc-* do scroll-craft). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--sc-canvas); color: var(--sc-ink); font-family: var(--sc-font-text); }
+img, video, canvas, svg { display: block; max-width: 100%; height: auto; }
+:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 3px; }
+
+.visualmente-oculto {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+.sm-cta {
+  display: inline-flex; align-items: center; gap: var(--sc-2);
+  padding: var(--sc-3) var(--sc-5); border-radius: var(--sc-r-pill);
+  background: var(--sc-accent); color: var(--sc-accent-ink);
+  font-weight: 600; text-decoration: none;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+.sm-cta:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-cta { transition: none; }
+  .sm-cta:hover { transform: none; }
+}

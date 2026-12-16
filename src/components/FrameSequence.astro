@@ -1,0 +1,16 @@
+---
+// Sequência de quadros WebP desenhada em canvas pelo motor. Gerar os quadros com
+// `npm run encode -- <video> --frames N --saida public/quadros/<nome>` e passar padrao="/quadros/<nome>/{iiii}.webp".
+interface Props {
+  padrao: string;
+  quantidade: number;
+  inicio?: number;
+  largura?: number;
+  altura?: number;
+  poster?: string;
+  alt?: string;
+}
+const { padrao, quantidade, inicio = 1, largura = 1600, altura = 900, poster, alt = '' } = Astro.props;
+---
+{poster && <img class="sc-stage__poster" src={poster} alt="" decoding="async" />}
+<canvas data-sc-sequence={`${padrao}:${quantidade}:${inicio}`} width={largura} height={altura} role="img" aria-label={alt}></canvas>

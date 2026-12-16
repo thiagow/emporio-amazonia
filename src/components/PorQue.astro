@@ -1,0 +1,103 @@
+---
+// Por que pedir no Empório (estudo.md, 4.1): quatro motivos, cada um com a prova ao lado. Sem card de ícone.
+import { Image } from 'astro:assets';
+import { produtos, fotoDe } from '../lib/catalogo';
+import negocio from '../data/negocio.json';
+
+const por = (slug: string) => produtos.find((p) => p.slug === slug);
+const leque = ['castanha-do-para', 'psyllium', 'mel-do-sol'].map(por).filter(Boolean) as NonNullable<ReturnType<typeof por>>[];
+const whey = por('whey-protein-natural');
+const e = negocio.endereco;
+---
+<section id="por-que" class="pq" aria-labelledby="pq-titulo">
+  <div class="sc-wrap">
+    <h2 id="pq-titulo" class="pq__titulo" data-sc-in>Por que pedir no Empório</h2>
+    <ol class="pq__lista">
+      <li class="pq__item" data-sc-in>
+        <div class="pq__texto">
+          <h3>Tudo num lugar só</h3>
+          <p>Castanhas, grãos e sementes, chás e ervas, encapsulados, nutracêuticos e ômega 3 na mesma loja.</p>
+          <a class="pq__link" href="#corredores">Ver os corredores</a>
+        </div>
+        <div class="pq__prova pq__leque" aria-hidden="true">
+          {leque.map((p) => <Image src={fotoDe(p)} alt="" widths={[240, 400]} sizes="12rem" loading="lazy" />)}
+        </div>
+      </li>
+      <li class="pq__item" data-sc-in>
+        <div class="pq__texto">
+          <h3>O pedido chega pronto</h3>
+          <p>Você escolhe aqui e a mensagem vai escrita para o WhatsApp da loja, com item, medida e quantidade. Nada de digitar item por item.</p>
+        </div>
+        <figure class="pq__prova pq__conversa">
+          <figcaption class="visualmente-oculto">Exemplo da mensagem que chega no WhatsApp da loja</figcaption>
+          <div class="pq__balao">
+            <p>Olá, Empório Amazônia! Quero fazer este pedido pelo site:</p>
+            <p>• 2x Nozes<br />• 1x Mel puro Mel do Sol (200 g)<br />• 1x Panettone Belive (Frutas · 420 g)</p>
+            <p>Nome: Maria<br />Retirada na loja</p>
+            <span class="pq__hora" aria-hidden="true">10:42 ✓✓</span>
+          </div>
+        </figure>
+      </li>
+      <li class="pq__item" data-sc-in>
+        <div class="pq__texto">
+          <h3>Uma linha própria</h3>
+          <p>O Whey Protein Natural do Empório leva só ingredientes naturais, sem adoçante, e mostra no rótulo o que tem dentro.</p>
+          <a class="pq__link" href="#linha-propria">Ver os ingredientes</a>
+        </div>
+        {whey && (
+          <div class="pq__prova pq__pote" aria-hidden="true">
+            <Image src={fotoDe(whey)} alt="" widths={[320, 520]} sizes="15rem" loading="lazy" />
+          </div>
+        )}
+      </li>
+      <li class="pq__item" data-sc-in>
+        <div class="pq__texto">
+          <h3>Uma loja de verdade, perto de você</h3>
+          <p>Na {e.rua}, em {e.cidade}. Retire na loja ou combine a entrega na conversa.</p>
+        </div>
+        <div class="pq__prova pq__onde">
+          <p class="pq__end">{e.rua}<br />{e.bairro}<br />{e.cidade} – {e.uf}</p>
+          <a class="pq__link" href={negocio.mapa} target="_blank" rel="noopener">Como chegar</a>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+<style>
+  .pq { padding-block: var(--sc-section) var(--sc-8); }
+  .pq__titulo { margin: 0 0 var(--sc-8); font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-t-3xl); line-height: 0.95; letter-spacing: -0.04em; max-width: 14ch; }
+  .pq__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-8); }
+  .pq__item { content-visibility: auto; contain-intrinsic-size: auto 22rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-7); align-items: center; }
+  .pq__item:nth-child(even) .pq__texto { order: 2; }
+  .pq__texto { display: grid; gap: var(--sc-3); justify-items: start; max-width: 32rem; }
+  .pq__texto h3 { margin: 0; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-t-2xl); line-height: 1; letter-spacing: -0.03em; }
+  .pq__texto p { margin: 0; color: var(--sc-ink-soft); font-size: var(--sc-t-lg); line-height: 1.45; text-wrap: pretty; }
+  .pq__link { color: var(--sc-accent); font-weight: 600; text-underline-offset: 0.22em; }
+  .pq__prova { justify-self: center; }
+
+  .pq__leque { display: flex; padding-block: var(--sc-4); }
+  .pq__leque :global(img) { width: clamp(7.5rem, 14vw, 12rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--sc-r-md); background: var(--foto-fundo); box-shadow: var(--sc-e1); }
+  .pq__leque :global(img:nth-child(1)) { rotate: -6deg; translate: 0 0.6rem; }
+  .pq__leque :global(img:nth-child(2)) { rotate: 2deg; margin-inline: -1.6rem; position: relative; z-index: 1; }
+  .pq__leque :global(img:nth-child(3)) { rotate: 7deg; translate: 0 0.9rem; }
+
+  .pq__conversa { margin: 0; padding: var(--sc-6); background: color-mix(in oklab, var(--sc-accent) 12%, var(--sc-canvas)); border-radius: var(--sc-r-lg); width: min(100%, 26rem); }
+  .pq__balao { position: relative; display: grid; gap: var(--sc-2); padding: var(--sc-4) var(--sc-4) var(--sc-5); background: var(--sc-surface); border-radius: var(--sc-r-md) var(--sc-r-md) 4px var(--sc-r-md); box-shadow: var(--sc-e1); font-size: var(--sc-t-sm); line-height: 1.45; }
+  .pq__balao p { margin: 0; }
+  .pq__hora { position: absolute; right: var(--sc-3); bottom: var(--sc-1); font-size: 0.7rem; color: var(--sc-ink-soft); }
+
+  .pq__pote { width: clamp(10rem, 18vw, 15rem); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--sc-accent) 18%, var(--sc-canvas)), var(--sc-canvas) 70%); display: grid; place-items: center; }
+  .pq__pote :global(img) { width: 72%; height: auto; mix-blend-mode: multiply; -webkit-mask-image: radial-gradient(circle, var(--sc-ink) 58%, transparent 71%); mask-image: radial-gradient(circle, var(--sc-ink) 58%, transparent 71%); }
+
+  .pq__onde { display: grid; gap: var(--sc-3); justify-items: start; padding: var(--sc-6); background: var(--sc-surface); border-radius: var(--sc-r-lg); box-shadow: var(--sc-e1); }
+  .pq__end { margin: 0; font-family: var(--sc-font-display); font-weight: 650; font-size: var(--sc-t-xl); line-height: 1.15; letter-spacing: -0.02em; }
+
+  @media (max-width: 860px) {
+    .pq__titulo { margin-bottom: var(--sc-7); }
+    .pq__lista { gap: var(--sc-8); }
+    .pq__item { grid-template-columns: 1fr; gap: var(--sc-5); }
+    .pq__item:nth-child(even) .pq__texto { order: 0; }
+    .pq__prova { justify-self: start; }
+    .pq__texto p { font-size: var(--sc-t-base); }
+  }
+</style>

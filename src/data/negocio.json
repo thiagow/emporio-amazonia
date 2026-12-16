@@ -1,0 +1,28 @@
+{
+  "nome": "Empório Amazônia",
+  "categoria": "Loja de produtos naturais",
+  "descricao": "Castanhas, grãos, chás, encapsulados e a linha própria do Empório Amazônia, em Aparecida de Goiânia.",
+  "url": "",
+  "telefone": "",
+  "whatsapp": "5562993154356",
+  "email": "",
+  "imagem": "",
+  "endereco": {
+    "rua": "Av. W-5",
+    "bairro": "Sítios Santa Luzia",
+    "cidade": "Aparecida de Goiânia",
+    "uf": "GO",
+    "cep": "74922-685"
+  },
+  "horarios": [],
+  "nota": null,
+  "total_avaliacoes": null,
+  "redes": [
+    "https://www.instagram.com/amazoniaemporio/"
+  ],
+  "mapa": "https://maps.app.goo.gl/hXz7Ncy4RSBW7qt46",
+  "geo": {
+    "lat": -16.747784,
+    "lng": -49.2290167
+  }
+}

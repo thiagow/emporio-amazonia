@@ -1,0 +1,26 @@
+/* Tokens de amazonia-emporio, gerados de brand/DESIGN.md.
+   `:root:root` vence o `:root` do scrollcraft.css qualquer que seja a ordem de carregamento.
+   As fontes (@font-face) ficam em src/styles/fontes.css, importado antes deste arquivo. */
+:root:root {
+  --sc-canvas: oklch(0.961 0.012 122); /* #f2f4ec */
+  --sc-surface: oklch(0.989 0.008 118); /* #fbfcf7 */
+  --sc-ink: oklch(0.247 0.040 158); /* #10251a */
+  --sc-ink-soft: oklch(0.452 0.030 142); /* #4b5b4a */
+  --sc-accent: oklch(0.392 0.068 190); /* #014d4b */
+  --sc-accent-ink: oklch(0.961 0.012 122); /* #f2f4ec */
+  --sc-font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', sans-serif;
+  --sc-font-text: 'Instrument Sans Variable', system-ui, sans-serif;
+  --sc-font-mono: var(--sc-font-text); /* o site não usa mono: rótulos na fonte de texto */
+  --sc-shadow-color: 150 40% 10%;
+  --folha: #88a757; /* folha do logo, só em marcador */
+  --folha-escura: #4f7a3a; /* copa escura da árvore do rótulo */
+  --ouro: #c9a24a; /* dourado do rótulo Whey Protein Natural; texto sobre --sc-ink ≈ 7:1 */
+  --folha-clara: #b9cf96; /* folha do logo clareada, para texto sobre o --sc-ink (9:1) */
+  --foto-fundo: #ffffff; /* fundo das fotos de produto (fundo branco do estúdio) */
+  --erro: #9b1c1c; /* mensagens de erro do painel /admin (7:1 sobre o canvas) */
+  --erro-fundo: #fbe9e9;
+  --erro-borda: #e3b4b4;
+  --sc-r-sm: 6px;
+  --sc-r-md: 12px;
+  --sc-r-lg: 20px;
+}

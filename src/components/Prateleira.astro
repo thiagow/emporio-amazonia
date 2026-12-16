@@ -1,0 +1,168 @@
+---
+// Prateleira do Empório: adaptação do padrão grade-3d-arrastavel (estudo.md, 2.1).
+// (1) seção de 100svh no fluxo da página, não fixa; (2) canvas com touch-action: pan-y;
+// (3) o clique rola até a etiqueta #p-<slug>; (4) rótulo = nome e medida.
+import { Image, getImage } from 'astro:assets';
+import { produtos, fotoDe } from '../lib/catalogo';
+import Arvore from './Arvore.astro';
+
+const itens = produtos.map((p) => ({ ...p, capa: fotoDe(p), medida: p.variantes.length === 1 ? p.variantes[0].rotulo : '' }));
+const capas = await Promise.all(itens.map((p) => getImage({ src: p.capa, width: 640, format: 'webp' })));
+const dados = JSON.stringify({
+  projetos: itens.map((p, i) => ({ slug: p.slug, nome: p.nome, medida: p.medida, capa: capas[i].src })),
+}).replace(/</g, '\\u003c');
+---
+<section class="pt" data-g3 data-g3-modo="grade" data-cena3d-secao aria-labelledby="pt-titulo">
+  <canvas class="pt__canvas" data-cena3d="grade" data-cena3d-estado="aguardando" data-cena3d-ativa="pt--ativo" data-cena3d-dados={dados} aria-hidden="true"></canvas>
+  <div class="pt__placa">
+    <Arvore class="pt__arvore" tamanho={44} />
+    <h1 id="pt-titulo" class="pt__titulo">
+      <span class="pt__marca">Empório Amazônia</span><span class="visualmente-oculto"> · </span>
+      <span class="pt__sub">produtos naturais em Aparecida de Goiânia</span>
+    </h1>
+    <p class="pt__linha">Castanhas, grãos, chás, encapsulados e a nossa linha própria. Escolha aqui e o pedido chega pronto no WhatsApp da loja.</p>
+    <ul class="pt__provas" aria-label="Sobre a loja">
+      <li>Loja em Aparecida de Goiânia</li>
+      <li>Linha própria: Whey Protein Natural</li>
+      <li>Retire na loja ou combine a entrega</li>
+    </ul>
+    <div class="pt__acoes">
+      <a class="sm-cta" href="#corredores" data-cta>Montar pedido</a>
+      <button type="button" class="pt__alterna" aria-pressed="false">Lista</button>
+    </div>
+    <p class="pt__dica" aria-live="polite"><span class="pt__dica-txt">Arraste a prateleira · toque num produto para ver</span><span class="pt__legenda"></span></p>
+  </div>
+  <ul class="pt__lista" aria-label="Produtos da prateleira">
+    {itens.map((p) => (
+      <li class="pt__item">
+        <a href={`#p-${p.slug}`} data-g3-link={p.slug}>
+          <Image class="pt__capa" src={p.capa} alt="" widths={[320, 640]} sizes="(min-width: 900px) 16vw, 45vw" loading="lazy" />
+          <span class="pt__nome">{p.nome}</span>
+          {p.medida && <span class="pt__medida">{p.medida}</span>}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+<script>
+  import { iniciarCenas } from '../padroes/grade-3d-arrastavel/carregador.mjs';
+  iniciarCenas();
+
+  const sec = document.querySelector<HTMLElement>('[data-g3]');
+  const canvas = sec?.querySelector<HTMLCanvasElement>('canvas[data-cena3d]');
+  if (sec && canvas) {
+    const lista = sec.querySelector<HTMLElement>('.pt__lista')!;
+    const links = [...lista.querySelectorAll<HTMLAnchorElement>('a')];
+    const legenda = sec.querySelector<HTMLElement>('.pt__legenda')!;
+    const alterna = sec.querySelector<HTMLButtonElement>('.pt__alterna')!;
+    const modo = (m: 'grade' | 'lista') => {
+      sec.dataset.g3Modo = m;
+      alterna.setAttribute('aria-pressed', String(m === 'lista'));
+    };
+    new MutationObserver(() => { if (canvas.dataset.cena3dEstado === 'erro') modo('lista'); }).observe(canvas, { attributes: true, attributeFilter: ['data-cena3d-estado'] });
+    alterna.addEventListener('click', () => modo(sec.dataset.g3Modo === 'lista' ? 'grade' : 'lista'));
+
+    canvas.addEventListener('grade:hover', (e) => {
+      const k = (e as CustomEvent).detail?.indice as number;
+      const a = links[k];
+      if (!a || k < 0) { legenda.textContent = ''; delete sec.dataset.g3Hover; return; }
+      const medida = a.querySelector('.pt__medida')?.textContent;
+      legenda.textContent = `${a.querySelector('.pt__nome')?.textContent}${medida ? ` · ${medida}` : ''} — toque para ver`;
+      sec.dataset.g3Hover = '';
+    });
+
+    lista.addEventListener('focusin', (e) => {
+      const k = links.indexOf((e.target as HTMLElement).closest('a') as HTMLAnchorElement);
+      if (k >= 0 && sec.dataset.g3Modo === 'grade') canvas.dispatchEvent(new CustomEvent('grade:foco', { detail: { indice: k } }));
+    });
+    lista.addEventListener('focusout', (e) => {
+      if (!lista.contains((e as FocusEvent).relatedTarget as Node)) canvas.dispatchEvent(new CustomEvent('grade:foco-fim'));
+    });
+    lista.addEventListener('keydown', (e) => {
+      const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (i < 0) return;
+      const passo = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+      let alvo = -1;
+      if (passo) alvo = (i + passo + links.length) % links.length;
+      else if (e.key === 'Home') alvo = 0;
+      else if (e.key === 'End') alvo = links.length - 1;
+      if (alvo < 0) return;
+      e.preventDefault();
+      links[alvo].focus();
+    });
+  }
+</script>
+<style>
+  /* Base = modo lista (sem JS, movimento reduzido, sem WebGL, botão "Lista"). */
+  .pt { position: relative; padding: clamp(7.5rem, 16vh, 9rem) var(--sc-gutter) var(--sc-section); background: var(--sc-canvas); color: var(--sc-ink); }
+  .pt__canvas { display: none; }
+  .pt__placa { position: relative; display: grid; gap: var(--sc-4); max-width: 40rem; margin-bottom: var(--sc-8); }
+  .pt__titulo { margin: 0; display: grid; gap: var(--sc-2); }
+  .pt :global(.pt__arvore) { margin-bottom: calc(-1 * var(--sc-2)); }
+  @media (max-width: 860px) { .pt :global(.pt__arvore) { display: none; } }
+  .pt__marca { font-family: var(--sc-font-display); font-weight: 700; font-size: clamp(2.4rem, 1.6rem + 3.4vw, 4.4rem); line-height: 0.95; letter-spacing: -0.035em; }
+  .pt__sub { font-family: var(--sc-font-text); font-weight: 600; font-size: var(--sc-t-lg); line-height: var(--sc-leading-tight); color: var(--sc-accent); }
+  .pt__linha { margin: 0; color: var(--sc-ink-soft); max-width: 44ch; text-wrap: pretty; }
+  .pt__provas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-1); font-size: var(--sc-t-sm); font-weight: 600; }
+  .pt__provas li { display: flex; align-items: center; gap: var(--sc-2); }
+  .pt__provas li::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--folha); }
+  .pt__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-3); }
+  .pt__dica { margin: 0; font-size: var(--sc-t-xs); color: var(--sc-ink-soft); }
+  .pt__legenda, .pt__alterna { display: none; }
+  .pt__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: var(--sc-5) var(--sc-4); }
+  .pt__lista a { display: grid; gap: 2px; color: inherit; text-decoration: none; }
+  .pt__capa { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--sc-r-md); margin-bottom: var(--sc-2); background: var(--foto-fundo); }
+  .pt__nome { font-family: var(--sc-font-display); font-weight: 650; font-size: var(--sc-t-base); line-height: var(--sc-leading-tight); }
+  .pt__medida { font-size: var(--sc-t-xs); color: var(--sc-ink-soft); }
+  @media (hover: hover) and (pointer: fine) { .pt__lista a:hover .pt__nome { text-decoration: underline; text-underline-offset: 0.2em; } }
+
+  /* Modo prateleira: só com JS, sem pedido de menos movimento. A seção fica no fluxo (100svh) e a página continua rolando. */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .pt[data-g3-modo="grade"] { height: 100svh; min-height: 36rem; padding: 0; overflow: hidden; }
+    .pt[data-g3-modo="grade"] .pt__canvas {
+      display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+      touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 600ms var(--sc-ease-out);
+    }
+    .pt.pt--ativo[data-g3-modo="grade"] .pt__canvas { opacity: 1; }
+    .pt[data-g3-modo="grade"] .pt__placa {
+      position: absolute; z-index: 2; inset: auto auto var(--sc-gutter) var(--sc-gutter); margin: 0;
+      max-width: min(31rem, calc(100% - 2 * var(--sc-gutter))); padding: var(--sc-6); gap: var(--sc-3);
+      background: var(--sc-surface); border-radius: var(--sc-r-lg); box-shadow: var(--sc-e2, var(--sc-e1));
+    }
+    .pt[data-g3-modo="grade"] .pt__marca { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem); }
+    .pt[data-g3-modo="grade"][data-g3-hover] .pt__dica-txt { display: none; }
+    .pt[data-g3-modo="grade"][data-g3-hover] .pt__legenda { display: inline; color: var(--sc-ink); font-weight: 600; }
+    .pt__alterna {
+      display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--sc-4);
+      border: 1px solid var(--sc-ink-soft); border-radius: var(--sc-r-pill); background: transparent; color: var(--sc-ink);
+      font: inherit; font-size: var(--sc-t-sm); font-weight: 600; cursor: pointer;
+      transition: background-color var(--sc-d-fast) var(--sc-ease-out), color var(--sc-d-fast) var(--sc-ease-out), transform var(--sc-d-fast) var(--sc-ease-out);
+    }
+    .pt__alterna:active { transform: scale(0.97); }
+    .pt__alterna[aria-pressed="true"] { background: var(--sc-ink); color: var(--sc-canvas); }
+    .pt:has(.pt__canvas[data-cena3d-estado="erro"]) .pt__alterna { display: none; }
+
+    /* Lista acessível fora da vista; o link com foco aparece como pílula no canto. */
+    .pt[data-g3-modo="grade"] .pt__item { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .pt[data-g3-modo="grade"] .pt__item:focus-within {
+      position: absolute; z-index: 3; inset: auto var(--sc-gutter) var(--sc-gutter) auto; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    }
+    .pt[data-g3-modo="grade"] .pt__item a { grid-template-columns: auto auto; align-items: baseline; gap: var(--sc-3); padding: var(--sc-3) var(--sc-5); background: var(--sc-accent); color: var(--sc-accent-ink); border-radius: var(--sc-r-md); }
+    .pt[data-g3-modo="grade"] .pt__item a .pt__medida { color: inherit; }
+    .pt[data-g3-modo="grade"] .pt__capa { display: none; }
+  }
+  @media (max-width: 860px) {
+    .pt { padding-top: 8.5rem; }
+    .pt__sub { font-size: var(--sc-t-base); }
+    .pt__provas { display: none; }
+    .pt__linha { font-size: var(--sc-t-sm); }
+    @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+      /* No celular a placa não cobre a prateleira: o canvas ocupa o espaço entre a barra e a placa. */
+      .pt[data-g3-modo="grade"] { min-height: 36rem; display: flex; flex-direction: column; padding: 7.4rem 0 var(--sc-3); }
+      .pt[data-g3-modo="grade"] .pt__canvas { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; height: auto; }
+      .pt[data-g3-modo="grade"] .pt__placa { position: relative; inset: auto; margin: var(--sc-2) var(--sc-3) 0; max-width: none; padding: var(--sc-5); gap: var(--sc-2); }
+      .pt[data-g3-modo="grade"] .pt__marca { font-size: clamp(1.9rem, 8.4vw, 2.6rem); }
+      .pt[data-g3-modo="grade"] .pt__item:focus-within { inset: 7.5rem var(--sc-3) auto var(--sc-3); }
+    }
+  }
+</style>

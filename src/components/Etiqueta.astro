@@ -1,0 +1,95 @@
+---
+// Etiqueta de produto: nome · fato · medida · preço · quantidade · Adicionar. Mesmo esquema para todos (estudo.md, seção 3).
+import { Image, getImage } from 'astro:assets';
+import { fotoDe, reais, type Produto } from '../lib/catalogo';
+import { qtdTexto, precoRef } from '../lib/unidades.mjs';
+
+interface Props { produto: Produto; compacta?: boolean }
+const { produto: p, compacta = false } = Astro.props;
+const foto = fotoDe(p);
+const mini = await getImage({ src: foto, width: 160, format: 'webp' });
+const v = p.variantes;
+const precoTexto = (preco: number | null) => (preco === null ? 'Preço confirmado no WhatsApp' : reais(preco));
+const aGranel = p.unidade !== 'unidade';
+const precoInicial = aGranel ? (precoRef(p.unidade, p.precoReferencia) ?? precoTexto(null)) : precoTexto(v[0]?.preco ?? null);
+const dados = JSON.stringify({ slug: p.slug, nome: p.nome, foto: mini.src, variantes: v, unidade: p.unidade, passo: p.passo, maximo: p.maximo, precoReferencia: p.precoReferencia }).replace(/</g, '\\u003c');
+---
+<article id={`p-${p.slug}`} class:list={['et', { 'et--compacta': compacta }]} data-produto={dados} data-sc-in>
+  {!compacta && (
+    <div class="et__foto" data-sc-tilt="5">
+      <Image src={foto} alt={p.fotoAlt} widths={[320, 480, 640]} sizes="(min-width: 1100px) 16rem, (min-width: 521px) 40vw, 46vw" loading="lazy" />
+    </div>
+  )}
+  <div class="et__corpo">
+    <h3 class="et__nome">{p.nome}</h3>
+    {p.fato && <p class="et__fato">{p.fato}</p>}
+    {p.uso && <p class="et__uso"><span>Como usar</span> {p.uso}</p>}
+    {v.length > 1 && (
+      <label class="et__medida">
+        <span class="visualmente-oculto">Opção de {p.nome}</span>
+        <select data-variante>
+          {v.map((x, i) => <option value={i}>{x.rotulo}</option>)}
+        </select>
+      </label>
+    )}
+    {v.length === 1 && <p class="et__medida-txt">{v[0].rotulo}</p>}
+    {aGranel && <p class="et__medida-txt">A granel, de {qtdTexto(p.unidade, p.passo)} em {qtdTexto(p.unidade, p.passo)}.</p>}
+    <p class="et__preco" data-preco>{precoInicial}</p>
+    <div class="et__acoes">
+      <div class="qtd" role="group" aria-label={`Quantidade de ${p.nome}`}>
+        <button type="button" class="qtd__b" data-menos aria-label="Diminuir">−</button>
+        <output class="qtd__n" data-qtd data-n={p.passo} aria-live="polite">{qtdTexto(p.unidade, p.passo)}</output>
+        <button type="button" class="qtd__b" data-mais aria-label="Aumentar">+</button>
+      </div>
+      <button type="button" class="et__add" data-add>
+        <span class="et__add-txt">Adicionar</span><span class="et__add-ok" aria-hidden="true">Adicionado ✓</span>
+      </button>
+    </div>
+  </div>
+</article>
+<style>
+  .et {
+    display: grid; grid-template-rows: auto 1fr; background: var(--sc-surface); border-radius: var(--sc-r-md);
+    box-shadow: var(--sc-e1); overflow: hidden; scroll-margin-top: 8rem;
+  }
+  .et:target { outline: 3px solid var(--sc-accent); outline-offset: 3px; animation: et-chega 1.4s var(--sc-ease-out); }
+  @keyframes et-chega { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--sc-accent) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+  .et__foto { background: var(--foto-fundo); aspect-ratio: 1; }
+  .et__foto :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .et__corpo { display: flex; flex-direction: column; gap: var(--sc-2); padding: var(--sc-4) var(--sc-5) var(--sc-5); }
+  .et__nome { margin: 0; font-family: var(--sc-font-display); font-weight: 650; font-size: var(--sc-t-lg); line-height: var(--sc-leading-tight); letter-spacing: -0.015em; }
+  .et__fato, .et__medida-txt { margin: 0; font-size: var(--sc-t-sm); color: var(--sc-ink-soft); }
+  .et__medida select {
+    width: 100%; min-height: 2.75rem; padding: 0 var(--sc-3); border: 1px solid var(--sc-ink-soft); border-radius: var(--sc-r-sm);
+    background: var(--sc-canvas); color: var(--sc-ink); font: inherit; font-size: var(--sc-t-sm);
+  }
+  .et__uso { margin: 0; font-size: var(--sc-t-sm); line-height: 1.4; color: var(--sc-ink); }
+  .et__uso span { display: block; font-size: var(--sc-t-xs); font-weight: 600; color: var(--sc-accent); }
+  .et__preco { margin: var(--sc-1) 0 0; font-size: var(--sc-t-sm); font-weight: 600; color: var(--sc-ink); }
+  .et__acoes { display: flex; flex-wrap: wrap; gap: var(--sc-2) var(--sc-3); align-items: center; margin-top: auto; padding-top: var(--sc-2); }
+  .et__add {
+    position: relative; flex: 1 1 7.5rem; min-height: 2.75rem; padding: 0 var(--sc-4); border: 0; border-radius: var(--sc-r-pill);
+    background: var(--sc-ink); color: var(--sc-canvas); font: inherit; font-weight: 600; font-size: var(--sc-t-sm); cursor: pointer;
+    transition: transform var(--sc-d-fast) var(--sc-ease-out), background-color var(--sc-d-base) var(--sc-ease-out);
+  }
+  .et__add:active { transform: scale(0.97); }
+  .et__add-ok { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 140ms var(--sc-ease-out); }
+  .et__add-txt { transition: opacity 140ms var(--sc-ease-out); }
+  .et__add.is-ok { background: var(--sc-accent); }
+  .et__add.is-ok .et__add-txt { opacity: 0; }
+  .et__add.is-ok .et__add-ok { opacity: 1; transition-duration: 200ms; }
+  @media (hover: hover) and (pointer: fine) {
+    .et__add:hover { background: color-mix(in oklab, var(--sc-ink) 86%, var(--sc-accent)); }
+  }
+  @media (max-width: 520px) {
+    .et__corpo { padding: var(--sc-3) var(--sc-3) var(--sc-4); }
+    .et__nome { font-size: var(--sc-t-base); }
+    .et .qtd { width: 100%; justify-content: space-between; }
+  }
+  .et--compacta { box-shadow: none; background: transparent; }
+  .et--compacta .et__corpo { padding: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .et:target { animation: none; }
+    .et__add, .et__add-ok, .et__add-txt { transition: none; }
+  }
+</style>

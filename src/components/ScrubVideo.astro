@@ -1,0 +1,13 @@
+---
+// Vídeo controlado pelo scroll. Usar DENTRO do [data-sc-stage] de um <section data-sc-act="scrub">.
+// O motor busca o clipe como Blob (seek sem depender de byte-range) e nunca o busca em modo reduzido.
+interface Props {
+  poster: string;
+  video: string;
+  videoMobile?: string;
+  alt?: string;
+}
+const { poster, video, videoMobile, alt = '' } = Astro.props;
+---
+<img class="sc-stage__poster" src={poster} alt={alt} decoding="async" fetchpriority="high" />
+<video data-sc-scrub data-sc-src={video} data-sc-src-mobile={videoMobile} muted playsinline preload="none"></video>

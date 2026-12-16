@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+verify/
+
+# Gerados pelo sincronizador do catálogo (Supabase) a cada build
+src/data/catalogo.gerado.json
+src/assets/produtos/

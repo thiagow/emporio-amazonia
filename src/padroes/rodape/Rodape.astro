@@ -1,0 +1,52 @@
+---
+import negocio from '../../data/negocio.json';
+
+interface Link {
+  href: string;
+  rotulo: string;
+}
+interface Props {
+  links?: Link[];
+  observacao?: string;
+}
+const { links = [], observacao = '' } = Astro.props;
+const DIAS: Record<string, string> = { Mo: 'seg', Tu: 'ter', We: 'qua', Th: 'qui', Fr: 'sex', Sa: 'sáb', Su: 'dom' };
+const e = negocio.endereco;
+const cidade = e.cidade ? `${e.cidade}${e.uf ? ` – ${e.uf}` : ''}` : '';
+const endereco = [e.rua, e.bairro, cidade, e.cep].filter(Boolean).join(', ');
+const horarios = negocio.horarios as { dias: string[]; abre: string; fecha: string }[];
+const ano = new Date().getFullYear();
+---
+<footer class="rd">
+  <div class="sc-wrap rd__grade">
+    <div>
+      <p class="rd__nome">{negocio.nome}</p>
+      {negocio.categoria && <p class="rd__suave">{negocio.categoria}</p>}
+    </div>
+    <address class="rd__contato">
+      {endereco && <p>{endereco}</p>}
+      {negocio.telefone && <p><a href={`tel:${negocio.telefone.replace(/[^\d+]/g, '')}`}>{negocio.telefone}</a></p>}
+      {negocio.whatsapp && <p><a href={`https://wa.me/${negocio.whatsapp}`}>WhatsApp</a></p>}
+      {negocio.email && <p><a href={`mailto:${negocio.email}`}>{negocio.email}</a></p>}
+    </address>
+    {horarios.length > 0 && (
+      <ul class="rd__horarios">
+        {horarios.map((h) => <li>{h.dias.map((d) => DIAS[d]).join(', ')}: {h.abre}–{h.fecha}</li>)}
+      </ul>
+    )}
+    {links.length > 0 && <nav class="rd__links" aria-label="Rodapé">{links.map((l) => <a href={l.href}>{l.rotulo}</a>)}</nav>}
+  </div>
+  <p class="sc-wrap rd__legal">© {ano} {negocio.nome}. {observacao}</p>
+</footer>
+<style>
+  .rd { background: var(--sc-surface); border-top: 1px solid var(--sc-hairline); padding-block: var(--sc-8) var(--sc-6); font-size: var(--sc-t-sm); }
+  .rd__grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sc-6); }
+  .rd p { margin: 0 0 var(--sc-2); }
+  .rd__nome { font-family: var(--sc-font-display); font-size: var(--sc-t-lg); font-weight: 700; }
+  .rd__suave, .rd__legal, .rd__horarios { color: var(--sc-ink-soft); }
+  .rd address { font-style: normal; }
+  .rd a { color: inherit; }
+  .rd__horarios { list-style: none; margin: 0; padding: 0; }
+  .rd__links { display: grid; gap: var(--sc-2); align-content: start; }
+  .rd__legal { margin-top: var(--sc-6); font-size: var(--sc-t-xs); }
+</style>

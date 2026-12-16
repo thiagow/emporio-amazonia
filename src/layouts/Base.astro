@@ -1,0 +1,48 @@
+---
+import '../styles/fontes.css';
+import '../styles/tokens.css';
+import fonteDisplay from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import '../styles/base.css';
+import negocio from '../data/negocio.json';
+import { jsonLdNegocio } from '../lib/jsonld.mjs';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+  imagem?: string;
+  semMotor?: boolean;
+}
+const { titulo, descricao, imagem, semMotor = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = imagem ? new URL(imagem, Astro.site) : null;
+const base = jsonLdNegocio(negocio, { tipo: 'HealthFoodStore' });
+const ld = base && { ...base, areaServed: 'Aparecida de Goiânia e Goiânia, GO' };
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{titulo}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonical} />
+    {og && <meta property="og:image" content={og} />}
+    <meta name="twitter:card" content={og ? 'summary_large_image' : 'summary'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={fonteDisplay} as="font" type="font/woff2" crossorigin />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="stylesheet" href="/engines/scroll-craft/scrollcraft.css" />
+    <slot name="head" />
+    {ld && <script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <slot />
+    {/* Motor injetado depois do load: não entra no caminho do LCP (o texto da placa). Só revela e anima o que está abaixo da dobra. */}
+    {!semMotor && <script is:inline>addEventListener('load', () => { const s = document.createElement('script'); s.src = '/engines/scroll-craft/scrollcraft.js'; s.onload = () => ScrollCraft.mount(document.body); document.body.append(s); }, { once: true });</script>}
+  </body>
+</html>

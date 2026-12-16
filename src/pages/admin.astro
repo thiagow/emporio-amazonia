@@ -1,0 +1,218 @@
+---
+// Painel administrativo do catálogo (spec docs/superpowers/specs/2026-12-15-amazonia-painel-admin-design.md).
+// Página estática: login e dados vêm do Supabase pelo navegador. Fora do sitemap e com noindex.
+import '../styles/fontes.css';
+import '../styles/tokens.css';
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Painel · Empório Amazônia</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <p class="carregando" data-tela="carregando">Carregando…</p>
+
+    <main class="entrar" data-tela="login" hidden>
+      <form class="cartao" data-form-login novalidate>
+        <h1>Painel do Empório</h1>
+        <label>E-mail <input type="email" name="email" autocomplete="username" required /></label>
+        <label>Senha <input type="password" name="senha" autocomplete="current-password" required /></label>
+        <p class="erro" data-erro-login role="alert" hidden></p>
+        <button class="btn btn--forte" type="submit">Entrar</button>
+        <button class="link" type="button" data-esqueci>Esqueci minha senha</button>
+      </form>
+    </main>
+
+    <main class="entrar" data-tela="nova-senha" hidden>
+      <form class="cartao" data-form-senha novalidate>
+        <h2>Nova senha</h2>
+        <label>Nova senha <input type="password" name="senha" autocomplete="new-password" minlength="8" required /></label>
+        <p class="erro" data-erro-senha role="alert" hidden></p>
+        <button class="btn btn--forte" type="submit">Salvar senha</button>
+      </form>
+    </main>
+
+    <main class="entrar" data-tela="sem-acesso" hidden>
+      <div class="cartao">
+        <h2>Sem acesso</h2>
+        <p>Este login não está na lista de administradores do Empório.</p>
+        <button class="btn" type="button" data-sair>Sair</button>
+      </div>
+    </main>
+
+    <div class="app" data-tela="app" hidden>
+      <header class="topo">
+        <strong class="marca">Empório Amazônia · Painel</strong>
+        <nav class="abas" aria-label="Seções">
+          <button type="button" class="aba" data-aba="produtos" aria-current="page">Produtos</button>
+          <button type="button" class="aba" data-aba="categorias">Categorias</button>
+        </nav>
+        <div class="publicar">
+          <span class="pendente" data-pendente></span>
+          <button type="button" class="btn btn--forte" data-publicar>Publicar no site</button>
+        </div>
+        <button type="button" class="link" data-sair>Sair</button>
+      </header>
+      <p class="aviso" data-aviso role="status" hidden></p>
+
+      <section class="painel" data-painel="produtos">
+        <div class="barra">
+          <input type="search" placeholder="Buscar produto" data-busca aria-label="Buscar produto" />
+          <select data-filtro aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select>
+          <button type="button" class="btn btn--forte" data-novo>Novo produto</button>
+        </div>
+        <ul class="lista" data-lista-produtos></ul>
+      </section>
+
+      <section class="painel" data-painel="categorias" hidden>
+        <p class="dica">As categorias aparecem no site nesta ordem. Use ↑ ↓ para mudar a posição. Só dá para apagar uma categoria sem produtos.</p>
+        <form class="barra" data-form-categoria>
+          <input name="nome" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" required />
+          <button class="btn btn--forte" type="submit">Adicionar categoria</button>
+        </form>
+        <ul class="lista" data-lista-categorias></ul>
+      </section>
+    </div>
+
+    <dialog class="dlg" data-dlg-produto aria-labelledby="dlg-titulo">
+      <form class="form" data-form-produto novalidate>
+        <header class="form__topo">
+          <h2 id="dlg-titulo" data-dlg-titulo>Produto</h2>
+          <button type="button" class="link" data-fechar>Fechar</button>
+        </header>
+        <div class="grade">
+          <label>Nome <input name="nome" required /><small class="erro" data-erro="nome"></small></label>
+          <div class="campo-cat">
+            <label>Categoria <select name="categoria_id" required></select></label>
+            <button type="button" class="link" data-cat-rapida>+ Nova categoria</button>
+            <small class="erro" data-erro="categoria_id"></small>
+          </div>
+          <label>Unidade de medida
+            <select name="unidade_medida">
+              <option value="unidade">Unidade (com opções)</option>
+              <option value="peso">Peso (a granel, em gramas)</option>
+              <option value="volume">Volume (a granel, em mL)</option>
+            </select>
+          </label>
+          <label class="larga">Fato curto <input name="fato" maxlength="120" placeholder="Sem casca." /></label>
+          <label class="larga">Como usar <textarea name="uso" rows="2"></textarea></label>
+        </div>
+
+        <fieldset class="bloco" data-bloco="unidade">
+          <legend>Opções e preços</legend>
+          <ul class="variantes" data-variantes></ul>
+          <button type="button" class="link" data-add-variante>+ Adicionar opção</button>
+          <small class="dica">Preço vazio aparece como "Preço confirmado no WhatsApp".</small>
+        </fieldset>
+
+        <fieldset class="bloco grade" data-bloco="granel" hidden>
+          <legend>Venda a granel</legend>
+          <label><span>Passo (<span data-un>g</span>)</span> <input name="passo" type="number" min="1" step="1" /><small class="erro" data-erro="passo"></small></label>
+          <label><span>Máximo por pedido (<span data-un>g</span>)</span> <input name="quantidade_max" type="number" min="1" step="1" /><small class="erro" data-erro="quantidade_max"></small></label>
+          <label><span>Preço por <span data-un-preco>kg</span> (R$)</span> <input name="preco_referencia" type="number" min="0" step="0.01" placeholder="vazio = consultar" /><small class="erro" data-erro="preco_referencia"></small></label>
+        </fieldset>
+
+        <fieldset class="bloco foto">
+          <legend>Foto</legend>
+          <img data-foto-previa alt="" hidden />
+          <div class="grade">
+            <label>Arquivo <input type="file" accept="image/jpeg,image/png,image/webp" data-foto /><small class="erro" data-erro="foto"></small></label>
+            <label>Descrição da foto <input name="foto_alt" placeholder="Ex.: castanhas-do-pará sem casca" /></label>
+          </div>
+        </fieldset>
+
+        <label class="chave"><input type="checkbox" name="publicado" /> Publicado no site</label>
+
+        <p class="erro" data-erro-form role="alert" hidden></p>
+        <footer class="form__pe">
+          <button type="button" class="btn btn--perigo" data-apagar>Apagar produto</button>
+          <button type="submit" class="btn btn--forte" data-salvar>Salvar</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script>
+      import '../admin/painel';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--sc-canvas); color: var(--sc-ink); font: 400 15px/1.45 var(--sc-font-text); }
+  h1, h2 { font-family: var(--sc-font-display); letter-spacing: -0.02em; margin: 0; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid color-mix(in oklab, var(--sc-ink) 22%, transparent); border-radius: var(--sc-r-sm); background: var(--sc-surface); }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+  label { display: grid; align-content: start; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+  .carregando { padding: 2rem; color: var(--sc-ink-soft); }
+  .btn { padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--sc-ink) 25%, transparent); background: var(--sc-surface); font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform 120ms ease-out; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.6; cursor: progress; }
+  .btn--forte { background: var(--sc-accent); color: var(--sc-accent-ink); border-color: var(--sc-accent); }
+  .btn--perigo { color: var(--erro); border-color: var(--erro-borda); }
+  .link { background: none; border: 0; padding: 0.3rem 0; color: var(--sc-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; justify-self: start; }
+  .erro { color: var(--erro); font-weight: 500; margin: 0; }
+  small.erro:empty { display: none; }
+  .dica { color: var(--sc-ink-soft); }
+
+  .entrar { min-height: 100svh; display: grid; place-items: center; padding: 1rem; }
+  .cartao { width: min(100%, 24rem); display: grid; gap: 1rem; padding: 2rem; background: var(--sc-surface); border-radius: var(--sc-r-lg); box-shadow: 0 10px 30px hsl(var(--sc-shadow-color) / 0.12); }
+
+  .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding: 0.75rem 1.25rem; background: var(--sc-ink); color: var(--sc-canvas); position: sticky; top: 0; z-index: 2; }
+  .topo .link { color: var(--folha-clara); }
+  .marca { font-family: var(--sc-font-display); }
+  .abas { display: flex; gap: 0.25rem; }
+  .aba { background: none; border: 1px solid color-mix(in oklab, var(--sc-canvas) 35%, transparent); padding: 0.45rem 1rem; border-radius: 999px; color: inherit; cursor: pointer; font-weight: 600; }
+  .aba[aria-current="page"] { background: var(--sc-canvas); color: var(--sc-ink); border-color: var(--sc-canvas); }
+  .campo-cat { display: grid; gap: 0.25rem; align-content: start; }
+  .campo-cat .link { justify-self: start; font-size: 0.85rem; }
+  .publicar { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+  .pendente { font-size: 0.85rem; color: var(--folha-clara); }
+  .aviso { margin: 0; padding: 0.6rem 1.25rem; background: color-mix(in oklab, var(--sc-accent) 14%, var(--sc-canvas)); font-weight: 600; }
+  .aviso.is-erro { background: var(--erro-fundo); color: var(--erro); }
+
+  .painel { max-width: 64rem; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1rem; }
+  .barra { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .barra input, .barra select { flex: 1 1 12rem; width: auto; }
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .item { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 0.6rem 0.8rem; background: var(--sc-surface); border-radius: var(--sc-r-md); }
+  .item--cat { grid-template-columns: minmax(0, 1fr) auto; }
+  .item img, .item .sem-foto { width: 3.5rem; height: 3.5rem; border-radius: var(--sc-r-sm); object-fit: cover; background: var(--foto-fundo); }
+  .sem-foto { display: grid; place-items: center; font-size: 0.7rem; color: var(--sc-ink-soft); border: 1px dashed color-mix(in oklab, var(--sc-ink) 25%, transparent); }
+  .item__nome { font-weight: 700; margin: 0; }
+  .item__meta { margin: 0; color: var(--sc-ink-soft); font-size: 0.85rem; }
+  .item__acoes { display: flex; gap: 0.35rem; align-items: center; }
+  .ico { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--sc-ink) 18%, transparent); background: var(--sc-surface); cursor: pointer; }
+  .selo { font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--sc-ink) 8%, transparent); }
+  .selo--ok { background: color-mix(in oklab, var(--folha) 30%, transparent); }
+  .selo--alerta { background: var(--erro-fundo); color: var(--erro); }
+
+  .dlg { width: min(100% - 2rem, 46rem); max-height: calc(100svh - 2rem); padding: 0; border: 0; border-radius: var(--sc-r-lg); background: var(--sc-canvas); color: var(--sc-ink); }
+  .dlg::backdrop { background: hsl(var(--sc-shadow-color) / 0.45); }
+  .form { display: grid; gap: 1.1rem; padding: 1.5rem; }
+  .form__topo, .form__pe { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.9rem; }
+  .larga { grid-column: 1 / -1; }
+  .bloco { border: 1px solid color-mix(in oklab, var(--sc-ink) 15%, transparent); border-radius: var(--sc-r-md); padding: 1rem; display: grid; gap: 0.75rem; }
+  .bloco legend { font-weight: 700; padding: 0 0.3rem; }
+  .variantes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .variante { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; }
+  .variante .erro { grid-column: 1 / -1; }
+  .foto img { width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--sc-r-md); background: var(--foto-fundo); }
+  .chave { display: flex; align-items: center; gap: 0.5rem; }
+  .chave input { width: auto; }
+
+  @media (max-width: 640px) {
+    .publicar { margin-left: 0; width: 100%; justify-content: space-between; }
+    .item { grid-template-columns: 3rem minmax(0, 1fr); }
+    .item__acoes { grid-column: 1 / -1; justify-content: flex-end; }
+    .item--cat { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>

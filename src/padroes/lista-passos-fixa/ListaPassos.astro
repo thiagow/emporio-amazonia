@@ -1,0 +1,86 @@
+---
+interface Passo {
+  titulo: string;
+  texto: string;
+}
+interface Props {
+  titulo: string;
+  texto?: string;
+  passos: Passo[];
+  cta?: { href: string; rotulo: string };
+  id?: string;
+}
+const { titulo, texto, passos, cta, id } = Astro.props;
+const pad = (k: number) => String(k).padStart(2, '0');
+---
+<section id={id} class="lp sc-section" data-lp>
+  <div class="sc-wrap lp__grade">
+    <div class="lp__titulo">
+      <div class="sc-stack" data-sc-in>
+        <h2 class="sc-display sc-display--lg">{titulo}</h2>
+        {texto && <p class="sc-body">{texto}</p>}
+        {cta && <p><a class="sm-cta" href={cta.href} data-cta>{cta.rotulo}</a></p>}
+      </div>
+    </div>
+    <ol class="lp__lista">
+      {passos.map((p, i) => (
+        <li class="lp__item">
+          <span class="lp__num" aria-hidden="true">{pad(i + 1)}</span>
+          <div>
+            <h3>{p.titulo}</h3>
+            <p>{p.texto}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+<script>
+  // O item mais perto do centro da tela fica em destaque. IntersectionObserver com uma faixa estreita no meio
+  // da tela: só roda quando um item cruza a faixa, sem ler scroll nem layout a cada quadro.
+  document.querySelectorAll<HTMLElement>('[data-lp]').forEach((raiz) => {
+    const itens = [...raiz.querySelectorAll<HTMLElement>('.lp__item')];
+    if (!itens.length || !('IntersectionObserver' in window)) return;
+    raiz.setAttribute('data-js', '');
+    itens[0].classList.add('is-ativo');
+    const io = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (!e.isIntersecting) continue;
+        itens.forEach((el) => el.classList.toggle('is-ativo', el === e.target));
+      }
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    itens.forEach((el) => io.observe(el));
+  });
+</script>
+<style>
+  .lp__grade { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--sc-8); align-items: start; }
+  .lp__titulo { position: sticky; top: 22vh; }
+  .lp__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-5); padding-block: 4vh; } /* site: 12vh deixava vão grande */
+  .lp__item {
+    display: grid; grid-template-columns: auto 1fr; gap: var(--sc-5); align-items: start;
+    min-height: 26vh; padding: var(--sc-6);
+    background: var(--sc-surface); color: var(--sc-ink);
+    border-radius: var(--sc-r-lg);
+    transition: transform var(--sc-d-slow) var(--sc-ease-out), opacity var(--sc-d-slow) var(--sc-ease-out), border-color var(--sc-d-slow) var(--sc-ease-out);
+  }
+  .lp__num {
+    display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: var(--sc-r-pill);
+    border: 1px solid var(--sc-hairline-strong); font-family: var(--sc-font-display); font-weight: 700;
+  }
+  .lp__item h3 { margin: 0 0 var(--sc-2); font-family: var(--sc-font-display); font-size: var(--sc-t-xl); letter-spacing: var(--sc-track-snug); text-transform: uppercase; }
+  .lp__item p { margin: 0; color: var(--sc-ink-soft); max-width: 40ch; }
+  /* Só com JS os itens inativos recuam; sem JS (ou com movimento reduzido) todos ficam plenos. */
+  .lp[data-js] .lp__item:not(.is-ativo) { transform: scale(0.97); } /* site: sem esmaecer; a opacidade reprovava o contraste (axe) */
+  .lp[data-js] .lp__item.is-ativo { border-color: var(--sc-accent); }
+  .lp[data-js] .lp__item.is-ativo .lp__num { background: var(--sc-accent); color: var(--sc-accent-ink); border-color: var(--sc-accent); }
+  @media (max-width: 860px) {
+    .lp__grade { grid-template-columns: 1fr; gap: var(--sc-6); }
+    .lp__titulo { position: static; }
+    .lp__lista { padding-block: 0; }
+    .lp__item { min-height: 0; padding: var(--sc-5); gap: var(--sc-4); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp__item { transition: none; }
+    .lp[data-js] .lp__item:not(.is-ativo) { opacity: 1; transform: none; }
+  }
+</style>

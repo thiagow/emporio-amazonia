@@ -1,0 +1,230 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Barra from '../components/Barra.astro';
+import Prateleira from '../components/Prateleira.astro';
+import Etiqueta from '../components/Etiqueta.astro';
+import Pedido from '../components/Pedido.astro';
+import PorQue from '../components/PorQue.astro';
+import Arvore from '../components/Arvore.astro';
+import IngredientesOrbitais from '../padroes/ingredientes-orbitais/IngredientesOrbitais.astro';
+import ListaPassos from '../padroes/lista-passos-fixa/ListaPassos.astro';
+import FaqAcordeao from '../padroes/faq-acordeao/FaqAcordeao.astro';
+import Rodape from '../padroes/rodape/Rodape.astro';
+import negocio from '../data/negocio.json';
+import { categorias, produtos, fotoDe } from '../lib/catalogo';
+
+const corredores = categorias.filter((c) => c.id !== 'linha-propria');
+const whey = produtos.find((p) => p.slug === 'whey-protein-natural');
+const wheyFoto = whey ? await getImage({ src: fotoDe(whey), width: 640, format: 'webp' }) : null;
+
+const faq = [
+  { pergunta: 'Preciso pagar pelo site?', resposta: 'Não. O site só monta o pedido. Valores, forma de pagamento e entrega são combinados com a loja no WhatsApp.' },
+  { pergunta: 'Os preços aparecem aqui?', resposta: 'Quando um produto mostra o preço, ele é o da loja. Quando aparece "Preço confirmado no WhatsApp", a loja informa o valor ao receber o pedido.' },
+  { pergunta: 'Posso mudar o pedido depois de enviar?', resposta: 'Pode. É uma conversa normal no WhatsApp: escreva para a loja o que quer trocar.' },
+];
+
+const whats = negocio.whatsapp.replace(/^55(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+
+const imagens = await Promise.all(produtos.map((p) => getImage({ src: fotoDe(p), width: 640, format: 'webp' })));
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Produtos do Empório Amazônia',
+  itemListElement: produtos.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: { '@type': 'Product', name: p.nome, image: new URL(imagens[i].src, Astro.site).href, ...(p.fato ? { description: p.fato } : {}) },
+  })),
+};
+---
+<Base
+  titulo="Produtos naturais em Aparecida de Goiânia | Empório Amazônia"
+  descricao="Castanhas, grãos, chás, encapsulados e a linha própria do Empório Amazônia. Monte seu pedido no site e envie pelo WhatsApp."
+  imagem="/og.jpg"
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(itemList).replace(/</g, '\\u003c')} />
+  <a class="pular" href="#corredores">Pular para os corredores</a>
+  <Barra />
+  <main id="topo">
+    <Prateleira />
+
+    <PorQue />
+
+    <section id="corredores" class="ix sc-section" aria-labelledby="ix-titulo">
+      <div class="sc-wrap">
+        <h2 id="ix-titulo" class="sc-display sc-display--md ix__titulo" data-sc-in>Corredores do Empório</h2>
+        <ul class="ix__lista" data-sc-in data-sc-stagger="60">
+          {categorias.map((c) => (
+            <li>
+              <a href={`#${c.id}`}>
+                <span class="ix__nome">{c.nome}</span>
+                <span class="ix__n">{c.produtos.length} {c.produtos.length === 1 ? 'item' : 'itens'}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <div class="cos sc-wrap">
+      {corredores.map((c) => (
+        <section id={c.id} class:list={['co', { 'co--largo': c.produtos.length > 2 }]} aria-labelledby={`co-${c.id}`}>
+          <div class="co__cab">
+            <h2 id={`co-${c.id}`} class="co__titulo">{c.nome}</h2>
+            <span class="co__n">{c.produtos.length} {c.produtos.length === 1 ? 'item' : 'itens'}</span>
+          </div>
+          <div class="co__grade">
+            {c.produtos.map((p) => <Etiqueta produto={p} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    {whey && wheyFoto && (
+      <IngredientesOrbitais
+        id="linha-propria"
+        titulo="Whey Protein Natural, da casa"
+        texto="A linha própria do Empório. Proteína feita só com ingredientes naturais, sem adoçante."
+        produto={{ src: wheyFoto.src, alt: 'Pote do Whey Protein Natural do Empório Amazônia' }}
+        chips={[
+          { nome: 'Leite em pó integral' },
+          { nome: 'Farinha de banana verde' },
+          { nome: 'Cacau em pó' },
+          { nome: 'Extrato de soja em pó' },
+          { nome: 'Farinha de aveia' },
+        ]}
+      >
+        <div class="lp-add">
+          <Etiqueta produto={whey} compacta />
+        </div>
+      </IngredientesOrbitais>
+    )}
+
+    <ListaPassos
+      id="como-pedir"
+      titulo="Como o pedido funciona"
+      passos={[
+        { titulo: 'Escolha', texto: 'Escolha os produtos e a quantidade. Tudo fica guardado no seu pedido, mesmo se você fechar a página.' },
+        { titulo: 'Confira', texto: 'Abra o pedido, confira os itens e diga seu nome e se prefere retirar na loja ou receber.' },
+        { titulo: 'Envie', texto: 'Toque em Enviar pedido no WhatsApp. A mensagem já vai escrita para a loja, que confirma valores, disponibilidade e entrega.' },
+      ]}
+    />
+
+    <FaqAcordeao id="perguntas" titulo="Perguntas sobre o pedido" itens={faq} />
+
+    <section id="a-loja" class="lj" data-tema="escuro" aria-labelledby="lj-titulo">
+      <Arvore class="lj__marcadagua" tamanho={560} tom="linha" />
+      <div class="sc-wrap lj__grade">
+        <div class="lj__marca" data-sc-in>
+          <Arvore class="lj__arvore" tamanho={72} />
+          <h2 id="lj-titulo" class="lj__nome">{negocio.nome}</h2>
+          <p class="lj__sub">Loja de produtos naturais na {negocio.endereco.rua}, em {negocio.endereco.cidade}</p>
+          <p class="lj__texto">Da castanha ao encapsulado, a loja reúne o que você procura para a despensa natural, e tem uma linha com o próprio nome: o Whey Protein Natural.</p>
+          <ul class="lj__cats" aria-label="O que a loja vende">
+            {['Castanhas', 'Grãos e sementes', 'Chás e ervas', 'Encapsulados', 'Nutracêuticos', 'Ômega 3', 'Linha própria'].map((c) => <li>{c}</li>)}
+          </ul>
+          <dl class="lj__contato">
+            <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${negocio.whatsapp}`} target="_blank" rel="noopener">{whats}</a></dd></div>
+            <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/amazoniaemporio/" target="_blank" rel="noopener">@amazoniaemporio</a></dd></div>
+          </dl>
+        </div>
+        <div class="lj__placa" data-sc-in>
+          <div class="lj__mapa-caixa" data-mapa={`https://www.google.com/maps?q=${negocio.geo.lat},${negocio.geo.lng}&z=16&output=embed`}>
+            <button type="button" class="lj__mapa-botao" data-mapa-abrir>
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12Z" fill="var(--sc-accent)"/><circle cx="12" cy="10" r="2.6" fill="var(--sc-surface)"/></svg>
+              <span>Mostrar o mapa aqui</span>
+            </button>
+          </div>
+          <h3 class="lj__placa-tit">Onde fica</h3>
+          <address class="lj__end">
+            {negocio.endereco.rua}, {negocio.endereco.bairro}<br />
+            {negocio.endereco.cidade} – {negocio.endereco.uf}, {negocio.endereco.cep}
+          </address>
+          <div class="lj__acoes">
+            <a class="sm-cta" href="#corredores" data-cta>Montar pedido</a>
+            <a class="lj__rota" href={negocio.mapa} target="_blank" rel="noopener">Como chegar</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>
+      // Mapa do Google só ao toque: não carrega terceiros nem pesa a página antes de a pessoa pedir.
+      document.querySelector('[data-mapa-abrir]')?.addEventListener('click', (e) => {
+        const caixa = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-mapa]')!;
+        const f = document.createElement('iframe');
+        f.src = caixa.dataset.mapa!;
+        f.title = 'Mapa da loja Empório Amazônia';
+        f.loading = 'lazy';
+        f.referrerPolicy = 'no-referrer-when-downgrade';
+        caixa.replaceChildren(f);
+      });
+    </script>
+  </main>
+  <Rodape links={[{ href: 'https://www.instagram.com/amazoniaemporio/', rotulo: 'Instagram @amazoniaemporio' }]} />
+  <Pedido />
+</Base>
+
+<style>
+  :global(html) { scroll-padding-top: 7.5rem; }
+  /* Títulos de seção com o mesmo peso em todo o site. */
+  :global(.sc-display) { font-weight: 700; letter-spacing: -0.035em; }
+  @media (prefers-reduced-motion: no-preference) { :global(html) { scroll-behavior: smooth; } }
+  .pular { position: absolute; left: var(--sc-3); top: -4rem; z-index: 60; padding: var(--sc-2) var(--sc-4); background: var(--sc-ink); color: var(--sc-canvas); border-radius: var(--sc-r-sm); }
+  .pular:focus { top: var(--sc-3); }
+
+  .ix { padding-top: var(--sc-7); padding-bottom: var(--sc-7); }
+  .ix__titulo { margin: 0 0 var(--sc-6); font-weight: 700; letter-spacing: -0.03em; }
+  .ix__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--sc-3); }
+  .ix__lista a {
+    display: flex; flex-direction: column; justify-content: space-between; gap: var(--sc-2); height: 100%; min-height: 5.5rem; padding: var(--sc-4) var(--sc-5);
+    background: var(--sc-surface); border-radius: var(--sc-r-md); color: inherit; text-decoration: none; box-shadow: var(--sc-e1);
+    transition: transform var(--sc-d-fast) var(--sc-ease-out);
+  }
+  .ix__lista a:active { transform: scale(0.98); }
+  .ix__nome { font-family: var(--sc-font-display); font-weight: 650; font-size: var(--sc-t-lg); letter-spacing: -0.015em; }
+  .ix__n { font-size: var(--sc-t-xs); color: var(--sc-ink-soft); white-space: nowrap; }
+  @media (hover: hover) and (pointer: fine) { .ix__lista a:hover .ix__nome { color: var(--sc-accent); } }
+
+  /* Corredores lado a lado no desktop: com 2 itens por corredor, um por linha deixava meia tela vazia. */
+  .cos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: var(--sc-8) var(--sc-7); padding-block: var(--sc-4) var(--sc-8); }
+  /* content-visibility: o corredor só é desenhado (e as fotos só baixam) perto da tela; o LCP não paga por elas. */
+  .co { scroll-margin-top: 7rem; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 46rem; }
+  .co--largo { grid-column: 1 / -1; }
+  .co__cab { display: flex; align-items: baseline; gap: var(--sc-4); margin-bottom: var(--sc-6); }
+  .co__titulo { margin: 0; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-t-2xl); line-height: 1; letter-spacing: -0.03em; }
+  .co__n { font-size: var(--sc-t-sm); color: var(--sc-ink-soft); }
+  .co__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--sc-5); }
+  @media (max-width: 520px) { .co__grade { grid-template-columns: 1fr 1fr; gap: var(--sc-3); } }
+
+  .lp-add { max-width: 24rem; margin-top: var(--sc-3); }
+
+  /* A loja: faixa escura de marca (ink), árvore em marca-d'água, dourado do rótulo e o mapa. */
+  .lj { position: relative; overflow: hidden; background: var(--sc-ink); color: var(--sc-canvas); padding-block: var(--sc-section); }
+  .lj :global(.lj__marcadagua) { position: absolute; right: -6rem; bottom: -8rem; width: min(44rem, 80vw); height: auto; color: var(--ouro); opacity: 0.07; pointer-events: none; }
+  .lj__grade { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-8); align-items: center; }
+  .lj__marca { display: grid; gap: var(--sc-4); justify-items: start; }
+  .lj__nome { margin: 0; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-t-3xl); line-height: 0.95; letter-spacing: -0.04em; }
+  .lj__sub { margin: 0; font-weight: 600; font-size: var(--sc-t-lg); color: var(--ouro); }
+  .lj__texto { margin: 0; max-width: 44ch; color: color-mix(in oklab, var(--sc-canvas) 82%, var(--sc-ink)); text-wrap: pretty; }
+  .lj__cats { list-style: none; margin: var(--sc-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sc-2); }
+  .lj__cats li { padding: var(--sc-1) var(--sc-3); border: 1px solid color-mix(in oklab, var(--ouro) 55%, transparent); border-radius: var(--sc-r-pill); font-size: var(--sc-t-sm); }
+  .lj__contato { margin: var(--sc-3) 0 0; display: flex; flex-wrap: wrap; gap: var(--sc-5); }
+  .lj__contato dt { font-size: var(--sc-t-xs); color: var(--ouro); }
+  .lj__contato dd { margin: 0; font-weight: 600; }
+  .lj__contato a { color: inherit; text-underline-offset: 0.2em; }
+  .lj__placa { display: grid; gap: var(--sc-3); padding: var(--sc-4) var(--sc-4) var(--sc-6); background: var(--sc-surface); color: var(--sc-ink); border-radius: var(--sc-r-lg); }
+  .lj__mapa-caixa { aspect-ratio: 16 / 10; border-radius: var(--sc-r-md); overflow: hidden; background: color-mix(in oklab, var(--sc-accent) 10%, var(--sc-canvas)); display: grid; place-items: center; }
+  .lj__mapa-caixa :global(iframe) { width: 100%; height: 100%; border: 0; }
+  .lj__mapa-botao { display: grid; justify-items: center; gap: var(--sc-2); padding: var(--sc-4) var(--sc-5); border: 1px solid var(--sc-ink-soft); border-radius: var(--sc-r-md); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-weight: 600; cursor: pointer; transition: transform var(--sc-d-fast) var(--sc-ease-out); }
+  .lj__mapa-botao:active { transform: scale(0.97); }
+  .lj__placa-tit, .lj__end, .lj__acoes { margin-inline: var(--sc-3); }
+  .lj__placa-tit { margin-block: var(--sc-2) 0; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-t-xl); letter-spacing: -0.02em; }
+  .lj__end { font-style: normal; font-size: var(--sc-t-lg); line-height: 1.35; }
+  .lj__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-4); margin-top: var(--sc-2); }
+  .lj__rota { color: var(--sc-accent); font-weight: 600; text-underline-offset: 0.2em; }
+  @media (max-width: 860px) {
+    .lj__grade { grid-template-columns: 1fr; gap: var(--sc-7); }
+  }
+  @media (prefers-reduced-motion: reduce) { .ix__lista a { transition: none; } }
+</style>
