@@ -9,3 +9,6 @@ verify/
 # Gerados pelo sincronizador do catálogo (Supabase) a cada build
 src/data/catalogo.gerado.json
 src/assets/produtos/
+
+# Local Netlify folder
+.netlify
